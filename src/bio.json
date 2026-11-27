@@ -1,0 +1,18 @@
+{
+  "title": "Hi, I’m Dustin.",
+  "intro": "I’m a Navy veteran, project leader and lifelong learner. I care about making complex work clearer and helping people see how their work contributes to the mission.",
+  "paragraphs": [
+    "When I join a team, I want to understand the people and the work: what is going well, where things get difficult and what support would help. I bring experience, but I also bring questions. The people closest to the work have perspectives I need to hear.",
+    "My leadership perspective grew through more than 20 years in the U.S. Navy. I served from 2002 to 2022 and finished as a Chief Air Traffic Controller. My background spans carrier and airfield operations, watch supervision, technical instruction and the development of Sailors. That experience shapes the importance I place on preparation, clear communication and responsibility to the people around me.",
+    "My civilian work at GovCIO moved from instructional development into curriculum management and project leadership. I have coordinated plans, schedules, risks, stakeholder communication and team delivery across Navy training-modernization assignments. I enjoy connecting the details of a project with the bigger picture so people can understand the priorities, dependencies and decisions ahead.",
+    "If we work together, my aim is to make expectations clear, listen carefully and address problems openly. I want people to ask questions, raise concerns early and share ideas. I see leadership as a responsibility to give the team direction and support while remaining accountable for my own decisions.",
+    "Learning is part of that responsibility. I earned an MBA from the University of West Florida and was awarded the Project Management Professional credential in 2024. My education also includes doctoral coursework in Instructional and Performance Technology at UWF, and I completed the AI4PI Journey in 2026. I’m especially curious about how people learn, how teams improve and how technology can make complex work easier to understand.",
+    "That curiosity also shows up in my personal projects, writing and speaking. I explore workflows through a ServiceNow laboratory project, learning through an Azure DevOps resource, and acquisition questions through my concept-stage Operating BEAT framework. Each gives me another way to examine an idea and learn from other people.",
+    "I look forward to learning what each person brings to the team and building a shared understanding of the work ahead."
+  ],
+  "principles": [
+    {"title":"Listen first","text":"Understand the people, the work and the context before deciding what needs to change."},
+    {"title":"Make the work clear","text":"Connect priorities, responsibilities and dependencies so the next decision is easier to understand."},
+    {"title":"Keep learning","text":"Invite questions, seek other perspectives and reconsider an assumption when the evidence changes."}
+  ]
+}
