@@ -94,7 +94,7 @@ a:hover .arrow,.project-card:hover .arrow{transform:translateX(4px)}
 
 /* Full-bleed band (Figma "surface") */
 .band{margin:0 calc(50% - 50vw);padding:clamp(64px,9vw,128px) var(--pad);background:var(--panel)}
-.band-inner{max-width:var(--max);margin:auto}
+.band-inner{max-width:calc(var(--max) - 2 * var(--pad));margin:auto}
 .band .project-card{background:var(--bg-2)}
 
 /* Facts strip */
