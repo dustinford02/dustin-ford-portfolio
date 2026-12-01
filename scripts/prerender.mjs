@@ -20,4 +20,4 @@ for(const route of [...routes,'/404/']){
 }
 await fs.writeFile('dist/client/sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${routes.map(route=>`<url><loc>${siteUrl}${route}</loc></url>`).join('\n')}\n</urlset>\n`);
 await fs.writeFile('dist/client/robots.txt',`User-agent: *\nAllow: /\nSitemap: ${siteUrl}/sitemap.xml\n`);
-console.log(`Rendered ${routes.length} complete pages plus 404, including the new Bio.`);
+console.log(`Rendered ${routes.length} complete pages plus 404.`);

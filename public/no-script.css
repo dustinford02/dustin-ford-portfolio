@@ -1,1 +1,12 @@
-.site-header nav{display:flex!important;flex-wrap:wrap}.menu-button,.filters{display:none!important}[role=tablist]{display:none!important}[role=tabpanel][hidden]{display:block!important}
+@media (max-width: 979px) {
+  .menu-button { display: none !important; }
+  .site-nav {
+    display: flex !important;
+    position: static !important;
+    width: auto !important;
+    transform: none !important;
+    padding: 8px 0 12px !important;
+    background: transparent !important;
+  }
+  .nav-links { flex-direction: column !important; }
+}

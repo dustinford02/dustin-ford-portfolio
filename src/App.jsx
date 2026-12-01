@@ -1,32 +1,626 @@
-import React, {useState} from 'react';
-import article from './article.json';
-import {Bio} from './Bio.jsx';
-const links={linkedin:'https://www.linkedin.com/in/dustin-s-ford/',github:'https://github.com/dustinford02',orcid:'https://orcid.org/0009-0003-8272-0473'};
-export const routes=['/','/bio/','/work/','/about/','/writing/','/resume/','/contact/','/work/operating-beat/','/work/servicenow/','/work/learning-hub/','/writing/operating-beat/','/privacy/'];
-export const titles={'/bio/':'Bio — Dustin S. Ford','/':'Dustin S. Ford — Programs, learning & technology','/work/':'Selected work — Dustin S. Ford','/about/':'About — Dustin S. Ford','/writing/':'Writing & speaking — Dustin S. Ford','/resume/':'Résumé — Dustin S. Ford','/contact/':'Contact — Dustin S. Ford','/work/operating-beat/':'Operating BEAT — Dustin S. Ford','/work/servicenow/':'ServiceNow Safety Issue Tracking — Dustin S. Ford','/work/learning-hub/':'Azure DevOps Learning Hub — Dustin S. Ford','/writing/operating-beat/':'Operating BEAT: preserved article — Dustin S. Ford','/privacy/':'Privacy — Dustin S. Ford'};
-const projects=[
- {id:'01',key:'operating-beat',type:'Framework',label:'PERSONAL FRAMEWORK · CONCEPT STAGE',title:'The Operating BEAT framework',description:'An approach to examining acquisition timelines through the clock, the barrier, and the possible lever.',image:'presentation.jpg',alt:'Dustin presenting beside a projected framework diagram.',tags:'Acquisition thinking / Framework design'},
- {id:'02',key:'servicenow',type:'Application',label:'SELF-DIRECTED LABORATORY PROJECT',title:'ServiceNow Safety Issue Tracking',description:'Exploring a safety reporting workflow, custom tables, roles, and access controls in a personal learning environment.',image:'servicenow.png',alt:'The Safety Issue Tracking browser-based access control simulator.',tags:'Workflow design / ServiceNow'},
- {id:'03',key:'learning-hub',type:'Learning',label:'INTERACTIVE LEARNING RESOURCE',title:'Azure DevOps Learning Hub',description:'A connected way to explore a delivery platform, practice decisions, and make the learning stick.',image:'learning-hub.png',alt:'The Azure DevOps Learning Hub start page.',tags:'Learning experience / Technology'}
-];
-function External({href,children,className=''}){return <a href={href} className={className} target="_blank" rel="noreferrer">{children}<span className="sr-only"> (opens in a new tab)</span></a>}
-function Header({path}){const[open,setOpen]=useState(false);return <header className="site-header"><div className="header-inner"><a className="wordmark" href="/" aria-label="Dustin S. Ford home">Dustin S. Ford<span className="wordmark-note">A PERSONAL PORTFOLIO</span></a><button className="menu-button" aria-expanded={open} aria-controls="main-nav" onClick={()=>setOpen(!open)}>{open?'Close':'Menu'}</button><nav id="main-nav" aria-label="Main navigation" className={open?'is-open':''}>{[['Bio','/bio/'],['Work','/work/'],['About','/about/'],['Writing','/writing/'],['Résumé','/resume/'],['Contact','/contact/']].map(([label,url])=><a key={url} href={url} aria-current={path.startsWith(url)?'page':undefined}>{label}</a>)}</nav><div className="header-note">IDEAS. PEOPLE.<br/>PRACTICAL PROGRESS.</div></div></header>}
-function Footer(){return <footer className="footer"><div className="footer-top"><a className="wordmark" href="/">Dustin S. Ford</a><p>A little curiosity.<br/>A clearer way forward.</p><div className="footer-links"><External href={links.linkedin}>LinkedIn</External><External href={links.github}>GitHub</External><External href={links.orcid}>ORCID</External></div></div><div className="footer-bottom"><span>© 2026 Dustin S. Ford</span><a href="/bio/">Bio</a><a href="/privacy/">Privacy</a><a href="#top">Back to top</a></div></footer>}
-function Eyebrow({children}){return <p className="eyebrow">{children}</p>}
-function Intro({eyebrow,title,children}){return <div className="page-intro"><Eyebrow>{eyebrow}</Eyebrow><h1>{title}</h1>{children&&<div className="intro-copy">{children}</div>}</div>}
-function ProjectList({items=projects,headingLevel="h3"}){const Heading=headingLevel;return <div className="project-list">{items.map(p=><article className="project-row" key={p.key}><span className="project-number" aria-hidden="true">{p.id}</span><a className="project-image" href={'/work/'+p.key+'/'} tabIndex={-1} aria-hidden="true"><img src={'/media/'+p.image} alt="" loading="lazy" width="400" height="220"/></a><div className="project-info"><p className="project-label">{p.label}</p><Heading><a href={'/work/'+p.key+'/'}>{p.title}</a></Heading><p>{p.description}</p><span className="project-tags">{p.tags}</span></div><a className="project-action" href={'/work/'+p.key+'/'} aria-label={'Explore '+p.title}>Explore project</a></article>)}</div>}
-function ContactBand(){return <section className="contact-band"><div><Eyebrow>THE NEXT CONVERSATION</Eyebrow><h2>Good work starts<br/>with a good question.</h2></div><div><p>Interested in a project, an idea, or a conversation about working together?</p><a className="button light" href="/contact/">Let’s connect</a></div></section>}
-function Home(){return <><section className="hero"><div className="hero-copy"><Eyebrow>PROGRAMS / LEARNING / TECHNOLOGY</Eyebrow><h1>Clarity in<br/><em>complexity.</em></h1><p className="hero-description">I’m Dustin S. Ford. Explore my ideas, projects, and writing at the intersection of people, process, and technology.</p><div className="actions"><a className="button" href="/work/">Explore my work</a><a className="text-link" href="/bio/">Meet Dustin</a></div></div><div className="hero-visual"><img className="portrait" src="/media/dustin-ford.jpg" width="650" height="760" alt="Dustin S. Ford, wearing a blue suit and patterned bow tie." fetchPriority="high"/><p className="portrait-note">A practical mind.<br/>A curious outlook.</p></div></section><section className="selected"><div className="section-heading"><h2 className="eyebrow">SELECTED WORK</h2><a className="small-link" href="/work/">View all work</a></div><ProjectList/></section><section className="home-story"><div><Eyebrow>SHARING THE THINKING</Eyebrow><h2>Ideas are better<br/>in conversation.</h2><p>From a framework on the page to a discussion in the room, this portfolio shares the questions, tools, and learning behind the work.</p><a className="text-link" href="/writing/">Explore writing & speaking</a></div><figure><img src="/media/conversation.jpg" alt="Dustin in conversation with attendees near a presentation area." width="600" height="650" loading="lazy"/><figcaption>Thinking together. Asking better questions.</figcaption></figure></section><ContactBand/></>}
-function Work(){const[filter,setFilter]=useState('All work');const items=projects.filter(p=>filter==='All work'||p.type===filter);return <><Intro eyebrow="THE PORTFOLIO" title={<>Ideas, explored.<br/>Work, shared.</>}><p>Three different ways to turn curiosity into something people can explore: a framework, a laboratory application, and a learning resource.</p></Intro><div className="filters" aria-label="Filter projects">{['All work','Framework','Application','Learning'].map(f=><button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f}</button>)}</div><p className="sr-only" aria-live="polite">{items.length} projects shown</p><ProjectList items={items} headingLevel="h2"/><ContactBand/></>}
-function About(){return <><Intro eyebrow="MEET DUSTIN" title={<>People. Systems.<br/>The space between.</>}><p>I’m Dustin S. Ford. My interests connect the way people work, the systems they use, and the learning that helps them move forward.</p></Intro><section className="about-grid"><img className="about-portrait" src="/media/dustin-ford.jpg" alt="Portrait of Dustin S. Ford." width="550" height="660"/><div className="prose"><Eyebrow>A PRACTICAL KIND OF CURIOSITY</Eyebrow><h2>Start with the question.</h2><p>What is creating friction? What does the person doing the work need? What would make the next decision clearer?</p><p>Those questions connect the work I share here. Operating BEAT explores acquisition timelines. The ServiceNow project is a hands-on laboratory for workflows and access controls. The Azure DevOps Learning Hub makes a technical platform easier to approach.</p><p>Each project gives you a different view of how I think, what I’m exploring, and what I choose to make available for others to use and discuss.</p><a className="text-link" href="/work/">See the work behind the introduction</a></div></section><figure className="wide-photo"><img src="/media/presentation.jpg" alt="Dustin presenting to an audience beside a framework diagram." width="2506" height="989" loading="lazy"/><figcaption>Sharing an idea is an invitation to examine it together.</figcaption></figure><ContactBand/></>}
-function DocumentLinks(){return <div className="document-list"><a href="/downloads/operating-beat-presentation.pdf" download><div><h3>Session presentation</h3><p>From Red Tape to Red Bows: Urgent Defense Acquisition Transformation</p></div><span>PDF · 24 pages<br/>Download</span></a><a href="/downloads/operating-beat-author-paper.pdf" download><div><h3>Author’s paper</h3><p>The accompanying paper, preserved in its original form.</p></div><span>PDF · 14 pages<br/>Download</span></a></div>}
-function Beat(){const[tab,setTab]=useState(0);const panels=[{name:'The clock',title:'Which interval are we examining?',text:'The framework distinguishes Procurement Administrative Lead Time (PALT) from First Delivery (FD). The starting question is which interval a particular delay belongs to.',detail:'PALT: solicitation release to award. First Delivery: funded go-ahead to first user-available capability. These are the definitions used in the published framework.'},{name:'The barrier',title:'What is affecting that interval?',text:'The framework asks whether a barrier is structural, organizational, or related to integration. Naming the barrier helps make the question specific.',detail:'The aim is to connect an observed issue with the clock it affects, rather than treating every delay as the same problem.'},{name:'The lever',title:'What adjustment could be explored?',text:'The framework considers practical adjustments using existing authority, with evidence and a defined timebox.',detail:'These are proposed lines of inquiry. This portfolio does not claim that the framework has been piloted or has produced measured results.'}];return <><div className="breadcrumb"><a href="/work/">Selected work</a><span>/ Operating BEAT</span></div><Intro eyebrow="PERSONAL FRAMEWORK · CONCEPT STAGE" title={<>Operating BEAT.<br/>A clearer question<br/>about time.</>}><p>A personal framework for examining acquisition and delivery timelines through the clock, the barrier, and the possible lever.</p></Intro><div className="status-note"><strong>A note from the author</strong><p>Operating BEAT is my personal framework. It has never been actualized or piloted.</p></div><figure className="wide-photo"><img src="/media/presentation.jpg" alt="Dustin presenting beside a projected framework diagram." width="2506" height="989"/><figcaption>Exploring the framework through a presentation and accompanying paper.</figcaption></figure><section className="framework-section"><div><Eyebrow>EXPLORE THE IDEA</Eyebrow><h2>Three questions.<br/>One line of inquiry.</h2><p>The publication organizes the approach around three elements. Select each to explore its role.</p></div><div className="framework-panel"><div role="tablist" aria-label="Elements of Operating BEAT">{panels.map((p,i)=><button key={p.name} id={'tab-'+i} role="tab" aria-selected={tab===i} aria-controls={'panel-'+i} tabIndex={tab===i?0:-1} onClick={()=>setTab(i)} onKeyDown={e=>{let n;if(e.key==='ArrowRight')n=(i+1)%3;if(e.key==='ArrowLeft')n=(i+2)%3;if(e.key==='Home')n=0;if(e.key==='End')n=2;if(n!==undefined){e.preventDefault();setTab(n);document.getElementById('tab-'+n)?.focus();}}}>{p.name}</button>)}</div>{panels.map((panel,i)=><div key={panel.name} id={'panel-'+i} role="tabpanel" aria-labelledby={'tab-'+i} tabIndex="0" hidden={tab!==i}><span className="panel-number" aria-hidden="true">0{i+1}</span><h3>{panel.title}</h3><p>{panel.text}</p><p className="muted">{panel.detail}</p></div>)}</div></section><section className="resources"><Eyebrow>READ THE SOURCE MATERIAL</Eyebrow><h2>The thinking, in full.</h2><p className="section-description">Original documents, available here independently of the former publication website. Historical wording in the source materials should be read alongside the author’s status note above.</p><DocumentLinks/><a className="text-link" href="/writing/operating-beat/">Read the preserved article and author statement</a></section><ContactBand/></>}
-function ProjectDetail({kind}){const p=projects.find(p=>p.key===kind);const sn=kind==='servicenow';return <><div className="breadcrumb"><a href="/work/">Selected work</a><span>/ {sn?'ServiceNow':'Learning Hub'}</span></div><Intro eyebrow={p.label} title={p.title}><p>{p.description}</p></Intro><div className="project-detail-image"><img src={'/media/'+p.image} alt={p.alt} width="1400" height="850"/></div><section className="detail-layout"><aside><Eyebrow>PROJECT NOTES</Eyebrow><dl><dt>Type</dt><dd>{sn?'Personal laboratory application':'Interactive learning resource'}</dd><dt>Focus</dt><dd>{sn?'Workflow, roles, access control':'Understanding, practice, recall'}</dd><dt>Explore</dt><dd><External href={sn?'https://github.com/dustinford02/servicenow-safety-app':'https://github.com/dustinford02/azure-devops-learning-hub'}>Source on GitHub</External></dd></dl></aside><div className="prose"><h2>{sn?'Learning by building.':'A platform, made approachable.'}</h2><p>{sn?'Safety Issue Tracking explores how a scoped application can organize a reporting workflow in ServiceNow. The published project documents custom tables, roles, and record and field access controls in a Personal Developer Instance.':'The Azure DevOps Learning Hub introduces the platform as a connected delivery system. It combines a guided path, visual maps, a glossary, practice activities, and links to official Microsoft learning resources.'}</p><h3>{sn?'What to look for':'What you can explore'}</h3><p>{sn?'Follow the public project overview to see the application’s structure and learning scope, or open the browser demonstration to explore the sample experience.':'Start with the workflow pictures, move through the guided lessons, and use the practice activities to check understanding. Learning progress is stored locally by the learning hub in the visitor’s browser.'}</p><div className="status-note"><strong>{sn?'Project context':'Resource context'}</strong><p>{sn?'This is self-directed laboratory work for learning and demonstration. It does not represent a production deployment or client work.':'This is a personal learning resource. Official Microsoft documentation remains the authority for product behavior and training.'}</p></div><div className="actions"><External className="button" href={sn?'https://dustinford02.github.io/servicenow-safety-app/demo/':'https://dustinford02.github.io/azure-devops-learning-hub/'}>{sn?'Explore the demo':'Open the learning hub'}</External><External className="text-link" href={sn?'https://dustinford02.github.io/servicenow-safety-app/':'https://github.com/dustinford02/azure-devops-learning-hub'}>{sn?'Read project overview':'View the project source'}</External></div></div></section><ContactBand/></>}
-function Writing(){return <><Intro eyebrow="WRITING & SPEAKING" title={<>Share the idea.<br/>Open the conversation.</>}><p>A home for the Operating BEAT publication, its accompanying paper, and the presentation behind the discussion.</p></Intro><section className="writing-feature"><img src="/media/presentation.jpg" alt="Dustin presenting beside a projected diagram." width="900" height="500"/><div><Eyebrow>FEATURED PUBLICATION</Eyebrow><h2>Improving Acquisition Timelines with the Operating BEAT Framework</h2><p>The original article and author statement, preserved for reading alongside a current note on the framework’s status.</p><a className="button" href="/writing/operating-beat/">Read the article</a></div></section><section className="resources"><Eyebrow>THE COMPLETE MATERIALS</Eyebrow><h2>Take the thinking with you.</h2><DocumentLinks/></section><ContactBand/></>}
-function Article(){return <><div className="breadcrumb"><a href="/writing/">Writing & speaking</a><span>/ Preserved publication</span></div><Intro eyebrow="PRESERVED PUBLICATION" title={article.title}><p>Original publication: GovCIO. Preserved October 13, 2026.</p></Intro><div className="archive-notice"><strong>Read this historical text with the author’s clarification.</strong><p>Operating BEAT belongs to Dustin Ford and has never been actualized or piloted. The original article’s wording, including its statement about application, is reproduced below for preservation. Historical employment descriptions and contact information are part of that original publication.</p><a href="/work/operating-beat/">See the current framework overview</a></div><div className="article-layout"><aside className="article-aside"><Eyebrow>IN THIS ARTICLE</Eyebrow>{article.blocks.filter(b=>b.tag==='h2').map((b,i)=><a key={i} href={'#section-'+i}>{b.text}</a>)}<a href="/downloads/operating-beat-presentation.pdf" download>Download presentation</a><a href="/downloads/operating-beat-author-paper.pdf" download>Download author’s paper</a><External href={article.originalUrl}>Original publication link</External></aside><article className="article-body">{(()=>{let h=0;return article.blocks.map((b,i)=>{if(b.tag==='h2')return <h2 id={'section-'+h++} key={i}>{b.text}</h2>;if(b.tag==='ul'){const List=b.ordered?'ol':'ul';return <List key={i}>{b.items.map((item,j)=><li key={j} dangerouslySetInnerHTML={{__html:item}}/>)}</List>}return <p key={i} dangerouslySetInnerHTML={{__html:b.html||b.text}}/>})})()}<div className="article-end"><strong>End of preserved article.</strong><p>The source documents remain available in their original form below.</p></div></article></div><section className="resources"><h2>Original downloads.</h2><DocumentLinks/></section></>}
-function Resume(){return <><Intro eyebrow="RÉSUMÉ & PROFESSIONAL CONTEXT" title={<>Start with the work.<br/>Continue the conversation.</>}><p>For a current résumé tailored to a role or opportunity, connect with me on LinkedIn.</p><div className="actions"><External href={links.linkedin} className="button">Request my résumé on LinkedIn</External><a href="/work/" className="text-link">Explore selected work</a></div></Intro><section className="resume-grid"><div><Eyebrow>WHAT THIS PORTFOLIO EXPLORES</Eyebrow><h2>A connected set<br/>of interests.</h2></div><div className="simple-rows"><div><h3>Programs & processes</h3><p>Questions about timelines, barriers, and the structure of work.</p></div><div><h3>People & learning</h3><p>Resources that make technical ideas easier to understand and discuss.</p></div><div><h3>Technology & workflows</h3><p>Hands-on exploration through a ServiceNow laboratory project and an interactive learning hub.</p></div></div></section><section className="resume-note"><h2>The context behind each project matters.</h2><p>Project pages identify what each work represents and where you can explore it further. The résumé conversation can bring that work into the context of a particular role.</p></section></>}
-function Contact(){return <><Intro eyebrow="LET’S CONNECT" title={<>A good conversation<br/>can start here.</>}><p>Have a question about the work, an idea to discuss, or an opportunity in mind? LinkedIn is the best place to start.</p><External className="button" href={links.linkedin}>Connect on LinkedIn</External></Intro><section className="connect-links"><External href={links.linkedin}><span className="project-number">01</span><div><h2>LinkedIn</h2><p>Professional conversations, opportunities, and résumé requests.</p></div><span>Visit profile</span></External><External href={links.github}><span className="project-number">02</span><div><h2>GitHub</h2><p>Explore the projects and the work behind them.</p></div><span>Explore projects</span></External><External href={links.orcid}><span className="project-number">03</span><div><h2>ORCID</h2><p>My researcher identifier and public record.</p></div><span>Visit record</span></External></section></>}
-function Privacy(){return <><Intro eyebrow="A SIMPLE APPROACH" title="Privacy."><p>This portfolio does not include advertising, visitor analytics, a contact form, or tracking cookies.</p></Intro><div className="prose privacy-copy"><h2>Browsing this site</h2><p>The hosting provider may process standard technical information needed to serve and protect the website, such as IP addresses and request logs. This portfolio does not operate a visitor database.</p><h2>External services</h2><p>Links to LinkedIn, GitHub, ORCID, and other websites take you to services with their own privacy practices. The linked learning projects may store progress in your browser as described on those sites.</p><h2>Downloads</h2><p>The presentation and paper are provided as local PDF files. Historical descriptions inside preserved publications remain part of their original text.</p><p>Last updated October 14, 2026.</p></div></>}
-function NotFound(){return <Intro eyebrow="PAGE NOT FOUND" title="Let’s find a clearer path."><p>That address doesn’t lead to a page in this portfolio.</p><a className="button" href="/">Return home</a></Intro>}
-export function App({path:givenPath}){let path=givenPath||(typeof window!=='undefined'?window.location.pathname:'/');if(!path.endsWith('/'))path+='/';const content=path==='/'?<Home/>:path==='/bio/'?<Bio/>:path==='/work/'?<Work/>:path==='/about/'?<About/>:path==='/writing/'?<Writing/>:path==='/resume/'?<Resume/>:path==='/contact/'?<Contact/>:path==='/work/operating-beat/'?<Beat/>:path==='/work/servicenow/'?<ProjectDetail kind="servicenow"/>:path==='/work/learning-hub/'?<ProjectDetail kind="learning-hub"/>:path==='/writing/operating-beat/'?<Article/>:path==='/privacy/'?<Privacy/>:<NotFound/>;return <><a className="skip-link" href="#content">Skip to content</a><div id="top"/><Header path={path}/><main id="content" className="main" tabIndex="-1">{content}</main><Footer/></>}
+import {useEffect} from 'react';
 
+const LINKEDIN = 'https://www.linkedin.com/in/dustin-s-ford/';
+const SERVICENOW = 'https://dustinford02.github.io/servicenow-safety-app/demo/';
+const AZURE = 'https://dustinford02.github.io/azure-devops-learning-hub/';
+
+export const routes = ['/'];
+export const titles = {
+  '/': 'Dustin S. Ford — Complex missions, kept on course.',
+};
+
+const roles = [
+  {
+    years: '2002 – 2022',
+    title: 'Navy Chief Air Traffic Controller',
+    org: 'U.S. Navy',
+    detail: 'Over 20 years of military service, finished as Chief Air Traffic Controller.',
+  },
+  {
+    years: '2017 – 2022',
+    title: 'Navy instructor tour',
+    org: 'NATTC',
+    detail: '61 instructors, more than 54,000 training hours and 1,270+ students across the full tour.',
+  },
+  {
+    years: '2023 – 2026',
+    title: 'Project Manager, 2024 – 2026',
+    org: 'GovCIO',
+    detail: 'Managed 5 projects at once and 7 in total. Work included $12M in air traffic control simulator training upgrades and the move of Navy courseware to SCORM and Articulate 360.',
+  },
+  {
+    years: 'Within GovCIO',
+    title: 'TDL 064 VR Workbench ($1.49M ceiling)',
+    org: 'GovCIO · Maverick (Alliant 2, GWAC)',
+    detail: 'Work inside GovCIO: TDL 064, the SOF Virtual Reality Workbench, a $1.49M ceiling-cost effort under Maverick (Alliant 2).',
+  },
+  {
+    years: 'Oct 2026 – now',
+    title: '',
+    org: 'Navy Federal Credit Union (via TEKsystems)',
+    detail: '',
+  },
+];
+
+const credentials = [
+  {
+    mark: 'MBA',
+    name: 'Master of Business Administration',
+    detail: 'University of West Florida · major Human Resource Management, minor hiring and recruitment',
+  },
+  {
+    mark: 'PMP',
+    name: 'Project Management Professional',
+    detail: 'Project Management Institute · 2024',
+  },
+  {
+    mark: 'Ed.D.',
+    name: 'Ed.D. candidate',
+    detail: 'University of West Florida · Instructional and Performance Technology',
+  },
+  {
+    mark: 'AI4PI',
+    name: 'Artificial Intelligence for Performance Improvement',
+    detail: 'ISPI · 2026',
+  },
+  {
+    mark: 'TS',
+    name: 'Top Secret clearance',
+    detail: 'Security clearance',
+  },
+  {
+    mark: 'USN',
+    name: 'Navy veteran',
+    detail: 'Over 20 years of military service',
+  },
+];
+
+function Arrow() {
+  return (
+    <svg className="arrow" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <path d="M3 8H13M9 12L13 8L9 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function External({href, className, children}) {
+  return (
+    <a className={className} href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  );
+}
+
+function Status({children, pulse = false}) {
+  return (
+    <span className="chip chip-status">
+      <span className={pulse ? 'dot dot-pulse' : 'dot'} aria-hidden="true" />
+      {children}
+    </span>
+  );
+}
+
+function Header() {
+  return (
+    <header className="site-header">
+      <div className="wrap bar">
+        <a className="brand" href="/">
+          <span className="brand-mark" aria-hidden="true" />
+          Dustin S. Ford
+        </a>
+        <button className="menu-button" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
+          <svg className="icon-menu" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M4 7H20M4 12H20M4 17H20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+          <svg className="icon-close" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M6 6L18 18M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        </button>
+        <nav id="site-nav" className="site-nav" aria-label="Primary">
+          <div className="nav-links">
+            <a href="#mission-log">Mission log</a>
+            <a href="#credentials">Credentials</a>
+            <a href="#lab">Lab</a>
+            <a href="#contact">Contact</a>
+          </div>
+          <External className="button button-secondary nav-cta" href={LINKEDIN}>
+            Connect on LinkedIn <Arrow />
+          </External>
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="site-footer">
+      <div className="wrap footer-inner">
+        <p>Dustin S. Ford · Project leader, Navy veteran, lifelong learner</p>
+        <External href={LINKEDIN}>LinkedIn</External>
+      </div>
+    </footer>
+  );
+}
+
+function Role({years, title, org, detail}) {
+  const head = (
+    <span className="role-head">
+      <span className="role-years">{years}</span>
+      <span className="role-main">
+        {title ? <span className="role-title">{title}</span> : null}
+        <span className="role-org">{org}</span>
+      </span>
+    </span>
+  );
+  if (!detail) return <article className="role">{head}</article>;
+  return (
+    <details className="role" open>
+      <summary>{head}</summary>
+      <div className="role-panel">
+        <div className="role-panel-inner">
+          <p className="role-detail">{detail}</p>
+        </div>
+      </div>
+    </details>
+  );
+}
+
+function Home() {
+  return (
+    <>
+      <section className="hero" aria-labelledby="hero-title">
+        <div className="hero-grid" aria-hidden="true" />
+        <div className="hero-grid hero-grid-hot" aria-hidden="true" />
+        <div className="wrap hero-layout">
+          <div className="hero-copy">
+            <p className="chip chip-accent">Mission log · 2002 → now</p>
+            <h1 id="hero-title">Complex missions, kept on course.</h1>
+            <p className="lede">
+              I'm Dustin S. Ford. I spent over 20 years in the Navy, finishing as Chief Air Traffic Controller, and I have 15+ years leading people, projects and training across military and civilian work.
+            </p>
+            <div className="hero-actions">
+              <a className="button button-primary" href="#mission-log">
+                See the mission log <Arrow />
+              </a>
+              <External className="button button-secondary" href={LINKEDIN}>
+                Connect on LinkedIn <Arrow />
+              </External>
+            </div>
+            <p className="cred-line">MBA · PMP · Ed.D. candidate · AI4PI · Top Secret clearance · Navy veteran</p>
+          </div>
+          <aside className="console" aria-label="Cleared career totals">
+            <div className="console-head">
+              <p className="chip chip-status chip-plain">Cleared career totals</p>
+            </div>
+            <div className="stat-grid">
+              <article className="stat-card">
+                <p className="stat-value">
+                  <span className="sr-only">20+</span>
+                  <span aria-hidden="true" data-count="20" data-suffix="+" data-final="20+" data-delay="0">20+</span>
+                </p>
+                <p className="stat-label">Years of military service, U.S. Navy 2002 to 2022</p>
+              </article>
+              <article className="stat-card">
+                <p className="stat-value">
+                  <span className="sr-only">15+</span>
+                  <span aria-hidden="true" data-count="15" data-suffix="+" data-final="15+" data-delay="80">15+</span>
+                </p>
+                <p className="stat-label">Years leading people, projects and training</p>
+              </article>
+              <article className="stat-card">
+                <p className="stat-value">
+                  <span className="sr-only">$12M</span>
+                  <span aria-hidden="true" data-count="12" data-prefix="$" data-suffix="M" data-final="$12M" data-delay="160">$12M</span>
+                </p>
+                <p className="stat-label">Air traffic control simulator training upgrades</p>
+              </article>
+              <article className="stat-card">
+                <p className="stat-value">
+                  <span className="sr-only">54,000+</span>
+                  <span aria-hidden="true" data-count="54000" data-group="true" data-suffix="+" data-final="54,000+" data-delay="240">54,000+</span>
+                </p>
+                <p className="stat-label">Training hours, Navy instructor tour 2017 – 2022</p>
+              </article>
+              <article className="stat-card">
+                <p className="stat-value">
+                  <span className="sr-only">1,270+</span>
+                  <span aria-hidden="true" data-count="1270" data-group="true" data-suffix="+" data-final="1,270+" data-delay="320">1,270+</span>
+                </p>
+                <p className="stat-label">Students trained, with 61 instructors over the full tour</p>
+              </article>
+              <article className="stat-card">
+                <p className="stat-value">
+                  <span className="sr-only">5 / 7</span>
+                  <span aria-hidden="true" data-count="5" data-count-b="7" data-final="5 / 7" data-delay="400">5 / 7</span>
+                </p>
+                <p className="stat-label">Projects managed at once / in total at GovCIO</p>
+              </article>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section className="timeline" id="mission-log" aria-labelledby="mission-title">
+        <div className="wrap">
+          <div className="section-head">
+            <p className="kicker">02 · Mission log</p>
+            <h2 className="section-title" id="mission-title">Every role, in order.</h2>
+            <p className="lede">
+              Over 20 years of military service, then civilian project leadership.<span className="detail-hint"> Open any row for the detail.</span>
+            </p>
+          </div>
+          <div className="timeline-layout">
+            <div className="rail" aria-hidden="true"><span className="rail-fill" /></div>
+            <div className="timeline-rows">
+              {roles.map((role) => <Role key={role.years + role.org} {...role} />)}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="credentials" id="credentials" aria-labelledby="credentials-title">
+        <div className="wrap">
+          <div className="section-head">
+            <p className="kicker">03 · Credentials</p>
+            <h2 className="section-title" id="credentials-title">Trained, certified, cleared.</h2>
+          </div>
+          <div className="badge-grid">
+            {credentials.map((item) => (
+              <article className="badge" key={item.mark}>
+                <p className="badge-mark">{item.mark}</p>
+                <div>
+                  <h3 className="badge-name">{item.name}</h3>
+                  <p className="badge-detail">{item.detail}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+          <article className="research">
+            <p className="research-kicker">Research</p>
+            <div>
+              <h3 className="research-title">Operating BEAT framework, presented at I/ITSEC 2025</h3>
+              <p className="research-body">A published personal framework on acquisition timelines. It has never been applied in a DoD or real program.</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section className="lab" id="lab" aria-labelledby="lab-title">
+        <div className="wrap">
+          <div className="section-head">
+            <p className="kicker">04 · Systems online</p>
+            <h2 className="section-title" id="lab-title">What I build on my own time.</h2>
+            <p className="lede">Personal projects: an XR app for Meta Quest, an AI agent team and two learning tools.</p>
+          </div>
+          <div className="status-board">
+            <p className="status-label">System status</p>
+            <p className="status-item"><span>Quest Prime</span> <Status pulse>In progress</Status></p>
+            <p className="status-item"><span>AI agent fleet</span> <Status pulse>Running</Status></p>
+            <p className="status-item"><span>ServiceNow lab</span> <Status>Lab</Status></p>
+            <p className="status-item"><span>Azure DevOps Learning Hub</span> <Status>Live</Status></p>
+          </div>
+          <article className="prime" data-tilt>
+            <div className="prime-stage">
+              <div className="prime-backdrop" aria-hidden="true">
+                <span className="prime-glow" />
+                <span className="prime-shadow" />
+              </div>
+              <img
+                className="prime-figure"
+                src="/media/prime-hero-transparent-trim-1200h.webp"
+                width="458"
+                height="1200"
+                alt="Quest Prime, a blue and gold humanoid robot with a white visor and a glowing circular chest core."
+              />
+            </div>
+            <div className="prime-copy">
+              <div className="prime-meta">
+                <Status pulse>In progress</Status>
+                <span className="card-index">01</span>
+              </div>
+              <h3 className="prime-title">Quest Prime</h3>
+              <p className="lede">A VR and AI assistant I am building for Meta Quest.</p>
+              <div className="prime-chips">
+                <span className="chip chip-neutral">Meta Quest</span>
+                <span className="chip chip-neutral">XR</span>
+                <span className="chip chip-neutral">AI assistant</span>
+              </div>
+            </div>
+          </article>
+          <div className="project-grid">
+            <article className="project-card">
+              <div className="fleet-art" aria-hidden="true"><span>AI agent fleet</span></div>
+              <div className="card-meta">
+                <p className="card-status"><span className="dot dot-pulse" aria-hidden="true" />Running</p>
+                <p className="card-index">02</p>
+              </div>
+              <h3>AI agent fleet</h3>
+              <p>A team of AI agents that help run my research and projects.</p>
+            </article>
+            <article className="project-card">
+              <div className="project-visual">
+                <img src="/media/servicenow-lab-demo_1200x750.webp" width="1200" height="750" alt="ServiceNow laboratory access-control simulator, with a list of safety issues and an evaluation trace." loading="lazy" />
+              </div>
+              <div className="card-meta">
+                <p className="card-status"><span className="dot" aria-hidden="true" />Lab</p>
+                <p className="card-index">03</p>
+              </div>
+              <h3>ServiceNow lab</h3>
+              <p>A laboratory application for exploring service workflows.</p>
+              <External className="text-link" href={SERVICENOW}>View the project <Arrow /></External>
+            </article>
+            <article className="project-card">
+              <div className="project-visual">
+                <img src="/media/azure-devops-hub_1200x750.webp" width="1200" height="750" alt="Azure DevOps Learning Hub home page, headed Learn Azure DevOps as one connected delivery system." loading="lazy" />
+              </div>
+              <div className="card-meta">
+                <p className="card-status"><span className="dot" aria-hidden="true" />Live</p>
+                <p className="card-index">04</p>
+              </div>
+              <h3>Azure DevOps Learning Hub</h3>
+              <p>A practical learning resource for Boards, Repos and Pipelines.</p>
+              <External className="text-link" href={AZURE}>Open the hub <Arrow /></External>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section className="contact" id="contact" aria-labelledby="contact-title">
+        <div className="wrap contact-inner">
+          <p className="kicker">05 · Open a channel</p>
+          <h2 className="section-title" id="contact-title">Good work starts with a good question.</h2>
+          <p className="lede">Interested in a project, an idea, or a conversation about working together?</p>
+          <External className="button button-primary" href={LINKEDIN}>
+            Start a conversation on LinkedIn <Arrow />
+          </External>
+          <External className="contact-url" href={LINKEDIN}>linkedin.com/in/dustin-s-ford</External>
+          <p className="contact-note">For a résumé tailored to a role, request it on LinkedIn.</p>
+        </div>
+      </section>
+    </>
+  );
+}
+
+function NotFound() {
+  return (
+    <section className="not-found">
+      <div className="wrap">
+        <p className="kicker">404</p>
+        <h1 className="section-title">Page not found.</h1>
+        <p className="lede">That address doesn’t lead to a page in this portfolio.</p>
+        <a className="button button-primary" href="/">Return home <Arrow /></a>
+      </div>
+    </section>
+  );
+}
+
+function cubicBezier(x1, y1, x2, y2) {
+  const A = (a, b) => 1 - 3 * b + 3 * a;
+  const B = (a, b) => 3 * b - 6 * a;
+  const C = (a) => 3 * a;
+  const sample = (t, a, b) => ((A(a, b) * t + B(a, b)) * t + C(a)) * t;
+  const slope = (t, a, b) => 3 * A(a, b) * t * t + 2 * B(a, b) * t + C(a);
+  return (x) => {
+    let t = x;
+    for (let i = 0; i < 6; i += 1) {
+      const s = slope(t, x1, x2);
+      if (Math.abs(s) < 1e-4) break;
+      t = Math.min(1, Math.max(0, t - (sample(t, x1, x2) - x) / s));
+    }
+    return sample(t, y1, y2);
+  };
+}
+
+const easeOut = cubicBezier(0.16, 1, 0.3, 1);
+
+function formatStat(node, amount, second) {
+  if (node.dataset.countB) return `${Math.round(amount)} / ${Math.round(second)}`;
+  const prefix = node.dataset.prefix || '';
+  const suffix = node.dataset.suffix || '';
+  const rounded = Math.round(amount);
+  const body = node.dataset.group === 'true' ? rounded.toLocaleString('en-US') : String(rounded);
+  return `${prefix}${body}${suffix}`;
+}
+
+function Motion() {
+  useEffect(() => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fine = window.matchMedia('(pointer: fine)').matches;
+    const cleanups = [];
+
+    const button = document.querySelector('.menu-button');
+    const nav = document.getElementById('site-nav');
+    if (button && nav) {
+      const setOpen = (open) => {
+        nav.classList.toggle('is-open', open);
+        button.setAttribute('aria-expanded', open ? 'true' : 'false');
+        button.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      };
+      const onButton = () => {
+        const open = button.getAttribute('aria-expanded') !== 'true';
+        setOpen(open);
+        if (open) nav.querySelector('a')?.focus();
+      };
+      const onKey = (event) => {
+        if (event.key === 'Escape' && button.getAttribute('aria-expanded') === 'true') {
+          setOpen(false);
+          button.focus();
+        }
+      };
+      const onNav = (event) => {
+        if (event.target.closest('a')) setOpen(false);
+      };
+      const onResize = () => {
+        if (window.innerWidth >= 980) setOpen(false);
+      };
+      button.addEventListener('click', onButton);
+      document.addEventListener('keydown', onKey);
+      nav.addEventListener('click', onNav);
+      window.addEventListener('resize', onResize);
+      cleanups.push(() => {
+        button.removeEventListener('click', onButton);
+        document.removeEventListener('keydown', onKey);
+        nav.removeEventListener('click', onNav);
+        window.removeEventListener('resize', onResize);
+      });
+    }
+
+    const hero = document.querySelector('.hero');
+    if (hero && fine && !reduce) {
+      const move = (event) => {
+        if (event.pointerType && event.pointerType !== 'mouse') return;
+        const rect = hero.getBoundingClientRect();
+        hero.style.setProperty('--px', `${event.clientX - rect.left}px`);
+        hero.style.setProperty('--py', `${event.clientY - rect.top}px`);
+        hero.classList.add('is-pointer');
+      };
+      const leave = () => hero.classList.remove('is-pointer');
+      hero.addEventListener('pointermove', move);
+      hero.addEventListener('pointerleave', leave);
+      cleanups.push(() => {
+        hero.removeEventListener('pointermove', move);
+        hero.removeEventListener('pointerleave', leave);
+      });
+    }
+
+    const consoleEl = document.querySelector('.console');
+    if (consoleEl && !reduce) {
+      const nodes = [...consoleEl.querySelectorAll('[data-count]')];
+      let frame = 0;
+      let started = false;
+      const start = () => {
+        if (started) return;
+        started = true;
+        const origin = performance.now();
+        nodes.forEach((node) => {
+          node.textContent = formatStat(node, 0, 0);
+        });
+        const step = (now) => {
+          let done = true;
+          nodes.forEach((node) => {
+            const delay = Number(node.dataset.delay || 0);
+            const progress = Math.min(1, Math.max(0, (now - origin - delay) / 1200));
+            if (progress < 1) done = false;
+            const eased = easeOut(progress);
+            const end = Number(node.dataset.count);
+            const endB = Number(node.dataset.countB || 0);
+            node.textContent = progress >= 1 ? node.dataset.final : formatStat(node, end * eased, endB * eased);
+          });
+          if (!done) frame = requestAnimationFrame(step);
+        };
+        frame = requestAnimationFrame(step);
+      };
+      const visible = () => {
+        const rect = consoleEl.getBoundingClientRect();
+        const shown = Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0);
+        return rect.height > 0 && shown / rect.height >= 0.4;
+      };
+      if (visible()) start();
+      const observer = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.4)) {
+          start();
+          observer.disconnect();
+        }
+      }, {threshold: [0.4, 0.75, 1]});
+      observer.observe(consoleEl);
+      cleanups.push(() => {
+        observer.disconnect();
+        cancelAnimationFrame(frame);
+      });
+    }
+
+    const prime = document.querySelector('[data-tilt]');
+    if (prime && fine && !reduce) {
+      const move = (event) => {
+        if (event.pointerType && event.pointerType !== 'mouse') return;
+        const rect = prime.getBoundingClientRect();
+        const px = (event.clientX - rect.left) / rect.width - 0.5;
+        const py = (event.clientY - rect.top) / rect.height - 0.5;
+        prime.classList.add('is-tilting');
+        prime.style.transform = `perspective(900px) rotateX(${(-py * 16).toFixed(2)}deg) rotateY(${(px * 16).toFixed(2)}deg)`;
+      };
+      const leave = () => {
+        prime.classList.remove('is-tilting');
+        prime.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg)';
+      };
+      prime.addEventListener('pointermove', move);
+      prime.addEventListener('pointerleave', leave);
+      cleanups.push(() => {
+        prime.removeEventListener('pointermove', move);
+        prime.removeEventListener('pointerleave', leave);
+      });
+    }
+
+    if (!reduce && !CSS.supports('animation-timeline', 'view()')) {
+      const rows = [...document.querySelectorAll('.timeline .role')];
+      const rail = document.querySelector('.rail-fill');
+      const onScroll = () => {
+        const mid = window.innerHeight / 2;
+        let current = null;
+        let best = Infinity;
+        rows.forEach((row) => {
+          const rect = row.getBoundingClientRect();
+          if (rect.bottom < 0 || rect.top > window.innerHeight) return;
+          const distance = Math.abs((rect.top + rect.bottom) / 2 - mid);
+          if (distance < best) {
+            best = distance;
+            current = row;
+          }
+        });
+        rows.forEach((row) => row.classList.toggle('is-current', row === current));
+        const section = document.querySelector('.timeline-layout');
+        if (rail && section) {
+          const rect = section.getBoundingClientRect();
+          const progress = Math.min(1, Math.max(0.08, (mid - rect.top) / rect.height));
+          rail.style.transform = `scaleY(${progress})`;
+          rail.style.transformOrigin = 'top center';
+          rail.style.height = '100%';
+        }
+      };
+      onScroll();
+      window.addEventListener('scroll', onScroll, {passive: true});
+      cleanups.push(() => window.removeEventListener('scroll', onScroll));
+    } else if (!reduce) {
+      const rows = [...document.querySelectorAll('.timeline .role')];
+      const onScroll = () => {
+        const mid = window.innerHeight / 2;
+        let current = null;
+        let best = Infinity;
+        rows.forEach((row) => {
+          const rect = row.getBoundingClientRect();
+          if (rect.bottom < 0 || rect.top > window.innerHeight) return;
+          const distance = Math.abs((rect.top + rect.bottom) / 2 - mid);
+          if (distance < best) {
+            best = distance;
+            current = row;
+          }
+        });
+        rows.forEach((row) => row.classList.toggle('is-current', row === current));
+      };
+      window.addEventListener('scroll', onScroll, {passive: true});
+      cleanups.push(() => window.removeEventListener('scroll', onScroll));
+    }
+
+    return () => cleanups.forEach((fn) => fn());
+  }, []);
+  return null;
+}
+
+export function App({path: givenPath}) {
+  let path = givenPath || (typeof window !== 'undefined' ? window.location.pathname : '/');
+  if (path !== '/' && !path.endsWith('/')) path += '/';
+  const home = path === '/';
+  return (
+    <>
+      <a className="skip-link" href="#content">Skip to content</a>
+      <Header />
+      <main id="content" tabIndex="-1">
+        {home ? <Home /> : <NotFound />}
+      </main>
+      <Footer />
+      <Motion />
+    </>
+  );
+}
