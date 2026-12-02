@@ -66,8 +66,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .nav-links a { color: var(--pro-text-sec); text-decoration: none; font-size: 14px; }
 .nav-links a:hover { color: var(--pro-text); }
 .switch { display: flex; border: 1px solid var(--pro-line-strong); border-radius: 10px; overflow: hidden; }
-.switch button { padding: 8px 14px; font-weight: 600; font-size: 13px; cursor: pointer; }
-.switch button.is-on { background: var(--pro-accent); color: var(--pro-accent-ink); }
+.switch button { padding: 8px 14px; background: transparent; color: var(--pro-text); font-weight: 600; font-size: 13px; cursor: pointer; }
+.switch button[aria-selected="true"] { background: var(--pro-accent); color: var(--pro-accent-ink); }
 
 #professional, #lab, #contact, #robots, #personal-projects, #top { scroll-margin-top: 88px; }
 .professional { padding: 56px 0 40px; }

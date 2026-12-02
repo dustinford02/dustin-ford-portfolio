@@ -41,17 +41,40 @@ try {
     pro: document.getElementById('tab-pro')?.getAttribute('aria-selected'),
     controls: document.activeElement?.getAttribute('aria-controls'),
   }));
-  if (before !== 'true' || after.lab !== 'true' || after.pro !== 'false' || after.selected !== 'tab-lab' || after.controls !== 'lab') {
-    console.error({before, after});
-    process.exitCode = 1;
-  } else {
-    await page.keyboard.press('ArrowLeft');
-    const back = await page.$eval('#tab-pro', (el) => el.getAttribute('aria-selected'));
-    if (back !== 'true') {
-      console.error('left arrow did not return to Professional');
-      process.exitCode = 1;
-    } else console.log('tablist keyboard check passed');
+  const filled = 'rgb(94, 230, 255)';
+  async function assertSwitch(expectedId) {
+    const tabs = await page.evaluate(() => [...document.querySelectorAll('.switch [role="tab"]')].map((el) => {
+      const bg = getComputedStyle(el).backgroundColor;
+      return {id: el.id, selected: el.getAttribute('aria-selected'), bg};
+    }));
+    const problems = [];
+    for (const tab of tabs) {
+      const on = tab.id === expectedId;
+      if ((tab.selected === 'true') !== on) problems.push(`${tab.id} aria-selected=${tab.selected}`);
+      if ((tab.bg === filled) !== on) problems.push(`${tab.id} fill=${tab.bg}`);
+    }
+    return problems;
   }
+  const problems = [];
+  if (before !== 'true' || after.lab !== 'true' || after.pro !== 'false' || after.selected !== 'tab-lab' || after.controls !== 'lab') {
+    problems.push(JSON.stringify({before, after}));
+  }
+  problems.push(...(await assertSwitch('tab-lab')).map((item) => `after right: ${item}`));
+  await page.keyboard.press('ArrowLeft');
+  const back = await page.$eval('#tab-pro', (el) => el.getAttribute('aria-selected'));
+  if (back !== 'true') problems.push('left arrow did not return to Professional');
+  problems.push(...(await assertSwitch('tab-pro')).map((item) => `after left: ${item}`));
+  for (const width of [1440, 390]) {
+    await page.setViewport({width, height: width === 1440 ? 900 : 844});
+    await page.click('#tab-pro');
+    problems.push(...(await assertSwitch('tab-pro')).map((item) => `${width} pro: ${item}`));
+    await page.click('#tab-lab');
+    problems.push(...(await assertSwitch('tab-lab')).map((item) => `${width} lab: ${item}`));
+  }
+  if (problems.length) {
+    console.error(problems.join('\n'));
+    process.exitCode = 1;
+  } else console.log('tablist keyboard check passed');
 } finally {
   await browser.close();
   server.close();
