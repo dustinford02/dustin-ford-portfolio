@@ -1,6 +1,7 @@
-import {useEffect} from 'react';
+import {useEffect, useState} from 'react';
 
 const LINKEDIN = 'https://www.linkedin.com/in/dustin-s-ford/';
+const STARC = 'https://dustinford02.github.io/starc-secplus/';
 const SERVICENOW = 'https://dustinford02.github.io/servicenow-safety-app/demo/';
 const AZURE = 'https://dustinford02.github.io/azure-devops-learning-hub/';
 
@@ -9,71 +10,20 @@ export const titles = {
   '/': 'Dustin S. Ford — Complex missions, kept on course.',
 };
 
-const roles = [
-  {
-    years: '2002 – 2022',
-    title: 'Navy Chief Air Traffic Controller',
-    org: 'U.S. Navy',
-    detail: 'Over 20 years of military service, finished as Chief Air Traffic Controller.',
-  },
-  {
-    years: '2017 – 2022',
-    title: 'Navy instructor tour',
-    org: 'NATTC',
-    detail: '61 instructors, more than 54,000 training hours and 1,270+ students across the full tour.',
-  },
-  {
-    years: '2023 – 2026',
-    title: 'Project Manager, 2024 – 2026',
-    org: 'GovCIO',
-    detail: 'Managed 5 projects at once and 7 in total. Work included $12M in air traffic control simulator training upgrades and the move of Navy courseware to SCORM and Articulate 360.',
-  },
-  {
-    years: 'Within GovCIO',
-    title: 'TDL 064 VR Workbench ($1.49M ceiling)',
-    org: 'GovCIO · Maverick (Alliant 2, GWAC)',
-    detail: 'Work inside GovCIO: TDL 064, the SOF Virtual Reality Workbench, a $1.49M ceiling-cost effort under Maverick (Alliant 2).',
-  },
-  {
-    years: 'Oct 2026 – now',
-    title: '',
-    org: 'Navy Federal Credit Union (via TEKsystems)',
-    detail: '',
-  },
+const MODES = [
+  {id: 'pro', label: 'Professional', panel: 'professional'},
+  {id: 'lab', label: 'Innovation Lab', panel: 'lab'},
 ];
 
-const credentials = [
-  {
-    mark: 'MBA',
-    name: 'Master of Business Administration',
-    detail: 'University of West Florida · major Human Resource Management, minor hiring and recruitment',
-  },
-  {
-    mark: 'PMP',
-    name: 'Project Management Professional',
-    detail: 'Project Management Institute · 2024',
-  },
-  {
-    mark: 'Ed.D.',
-    name: 'Ed.D. candidate',
-    detail: 'University of West Florida · Instructional and Performance Technology',
-  },
-  {
-    mark: 'AI4PI',
-    name: 'Artificial Intelligence for Performance Improvement',
-    detail: 'ISPI · 2026',
-  },
-  {
-    mark: 'TS',
-    name: 'Top Secret clearance',
-    detail: 'Security clearance',
-  },
-  {
-    mark: 'USN',
-    name: 'Navy veteran',
-    detail: 'Over 20 years of military service',
-  },
-];
+const STATUS = {
+  functional: {word: 'Functional', glyph: '✓', border: 'solid'},
+  tested: {word: 'Tested', glyph: '✓✓', border: 'solid'},
+  demo: {word: 'Demo', glyph: '▶', border: 'solid'},
+  prototype: {word: 'Prototype', glyph: '⚒', border: 'solid'},
+  experimental: {word: 'Experimental', glyph: '⚗', border: 'dotted'},
+  concept: {word: 'Concept', glyph: '◇', border: 'dashed'},
+  planned: {word: 'Planned', glyph: '○', border: 'dashed'},
+};
 
 function Arrow() {
   return (
@@ -92,44 +42,228 @@ function External({href, className, children}) {
   );
 }
 
-function Status({children, pulse = false}) {
+function Chip({kind, tone, word, suffix, pulse = false}) {
+  const item = STATUS[kind];
+  const label = suffix ? `${word || item.word} · ${suffix}` : (word || item.word);
   return (
-    <span className="chip chip-status">
-      <span className={pulse ? 'dot dot-pulse' : 'dot'} aria-hidden="true" />
-      {children}
+    <span className={`chip chip-${tone} chip-${kind} is-${item.border}${pulse ? ' is-pulse' : ''}`}>
+      <span className="chip-icon" aria-hidden="true">{item.glyph}</span>
+      <span>{label}</span>
     </span>
   );
 }
 
-function Header() {
+function Legend({tone, label}) {
   return (
-    <header className="site-header">
+    <div className="legend">
+      <p className="legend-label">{label}</p>
+      {Object.keys(STATUS).map((kind) => <Chip key={kind} kind={kind} tone={tone} />)}
+    </div>
+  );
+}
+
+function Header({mode, setMode}) {
+  const [open, setOpen] = useState(false);
+  function onTabsKey(event) {
+    const index = MODES.findIndex((item) => item.id === mode);
+    let next = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = MODES[(index + 1) % MODES.length];
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = MODES[(index - 1 + MODES.length) % MODES.length];
+    if (event.key === 'Home') next = MODES[0];
+    if (event.key === 'End') next = MODES[MODES.length - 1];
+    if (!next || next.id === mode) return;
+    event.preventDefault();
+    setMode(next.id);
+    const tab = document.getElementById(`tab-${next.id}`);
+    tab?.focus();
+    document.getElementById(next.panel)?.scrollIntoView({block: 'start'});
+  }
+  const links = [
+    ['Home', '#top'],
+    ['Professional', '#professional'],
+    ['Personal Projects', '#personal-projects'],
+    ['Robots and Agents', '#robots'],
+    ['Contact', '#contact'],
+  ];
+  return (
+    <header className="site-header" id="top">
       <div className="wrap bar">
-        <a className="brand" href="/">
+        <a className="brand" href="#top">
           <span className="brand-mark" aria-hidden="true" />
-          Dustin S. Ford
+          Dustin Ford
         </a>
-        <button className="menu-button" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
-          <svg className="icon-menu" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path d="M4 7H20M4 12H20M4 17H20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-          <svg className="icon-close" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path d="M6 6L18 18M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        <button className="menu-button" type="button" aria-expanded={open} aria-controls="site-nav" onClick={() => setOpen((value) => !value)}>
+          <span className="sr-only">{open ? 'Close menu' : 'Open menu'}</span>
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+            <path d={open ? 'M6 6L18 18M18 6L6 18' : 'M4 7H20M4 12H20M4 17H20'} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
           </svg>
         </button>
-        <nav id="site-nav" className="site-nav" aria-label="Primary">
+        <nav id="site-nav" className={open ? 'site-nav is-open' : 'site-nav'} aria-label="Primary">
           <div className="nav-links">
-            <a href="#mission-log">Mission log</a>
-            <a href="#credentials">Credentials</a>
-            <a href="#lab">Lab</a>
-            <a href="#contact">Contact</a>
+            {links.map(([label, href]) => <a key={href} href={href} onClick={() => setOpen(false)}>{label}</a>)}
           </div>
-          <External className="button button-secondary nav-cta" href={LINKEDIN}>
-            Connect on LinkedIn <Arrow />
-          </External>
         </nav>
+        <div className="switch" role="tablist" aria-label="Site mode" onKeyDown={onTabsKey}>
+          {MODES.map((item) => (
+            <button
+              key={item.id}
+              id={`tab-${item.id}`}
+              type="button"
+              role="tab"
+              aria-selected={mode === item.id}
+              aria-controls={item.panel}
+              tabIndex={mode === item.id ? 0 : -1}
+              className={mode === item.id ? 'is-on' : ''}
+              onClick={() => {
+                setMode(item.id);
+                document.getElementById(item.panel)?.scrollIntoView({block: 'start'});
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
       </div>
     </header>
+  );
+}
+
+function Professional() {
+  return (
+    <section id="professional" className="professional" role="tabpanel" aria-labelledby="tab-pro" tabIndex={-1}>
+      <div className="wrap">
+        <p className="kicker">01 · Professional</p>
+        {/* DRAFT headline, pending Dustin's OK. */}
+        <h1>Complex missions, kept on course.</h1>
+        <p className="lede">Over 20 years of military service, U.S. Navy 2002 to 2022. 15+ years leading people, projects and training.</p>
+        <div className="pro-grid">
+          <div>
+            <h2 className="block-label">Career timeline</h2>
+            <article className="tl fade-up">
+              <p className="yr">Oct 2026 – now</p>
+              <div>
+                <h3>Navy Federal Credit Union (via TEKsystems)</h3>
+                <p className="org">Current</p>
+              </div>
+            </article>
+            <article className="tl fade-up">
+              <p className="yr">2023 – 2026</p>
+              <div>
+                <h3>Project Manager, 2024 to 2026</h3>
+                <p className="org">GovCIO</p>
+                <p>Managed 5 projects at once and 7 in total.</p>
+              </div>
+            </article>
+            <article className="tl fade-up">
+              <p className="yr">2017 – 2022</p>
+              <div>
+                <h3>NATTC training tour, 2017 to 2022</h3>
+                <p className="org">NATTC</p>
+                <p>54,000+ training hours. 1,270+ students and 61 instructors over the full tour.</p>
+              </div>
+            </article>
+            <article className="tl fade-up">
+              <p className="yr">2002 – 2022</p>
+              <div>
+                <h3>Air Traffic Controller, U.S. Navy, 2002 to 2022</h3>
+                <p className="org">U.S. Navy</p>
+                <p>Over 20 years of military service. Finished as Chief Air Traffic Controller.</p>
+              </div>
+            </article>
+          </div>
+          <div>
+            <h2 className="block-label">Credentials</h2>
+            <article className="cred fade-up"><p className="mark">PMP</p><div><h3>Project Management Professional</h3><p>2024</p></div></article>
+            <article className="cred fade-up"><p className="mark">MBA</p><div><h3>MBA, University of West Florida</h3><p>Major HRM, minor hiring and recruitment</p></div></article>
+            <article className="cred fade-up"><p className="mark">AI</p><div><h3>AI4PI (ISPI)</h3><p>2026</p></div></article>
+            <article className="cred fade-up"><p className="mark">EdD</p><div><h3>Ed.D. candidate</h3><p>UWF, Instructional and Performance Technology</p></div></article>
+            <div className="contact-actions" id="contact">
+              <External className="btn btn-primary" href={LINKEDIN}>LinkedIn <Arrow /></External>
+              <External className="btn btn-secondary" href={LINKEDIN}>Contact via LinkedIn</External>
+            </div>
+          </div>
+        </div>
+        <Legend tone="pro" label="Status chips · Pro (outline)" />
+      </div>
+    </section>
+  );
+}
+
+function Lab() {
+  return (
+    <section id="lab" className="lab" role="tabpanel" aria-labelledby="tab-lab" tabIndex={-1}>
+      <div className="wrap">
+        <div className="lab-tag">
+          <Chip kind="experimental" tone="lab" suffix="Personal projects" />
+        </div>
+        <p className="kicker">02 · Innovation Lab · Robots and agents</p>
+        <h2 id="robots">Personal builds, shown as they really are.</h2>
+        <p className="lede">Independent research and prototypes, kept separate from professional work. Each card states what runs today.</p>
+        <div className="agents">
+          <article className="agent is-feat" style={{'--sig': 'var(--agent-prime)'}}>
+            <div className="stage" data-tilt>
+              <span className="glow" aria-hidden="true" />
+              <img className="floater" src="/media/prime-hero-transparent-trim-1200h.webp" width="458" height="1200" alt="Quest Prime, a blue and gold humanoid robot with a white visor and a glowing circular chest core." />
+            </div>
+            <div className="agent-body">
+              <Chip kind="prototype" tone="lab" word="In progress" pulse />
+              <h3 className="agent-name">Quest Prime</h3>
+              <p>A VR and AI assistant I am building for Meta Quest.</p>
+              <button className="btn btn-unavailable" type="button" disabled>No public link yet</button>
+            </div>
+          </article>
+          <article className="agent" style={{'--sig': 'var(--agent-nova)'}}>
+            <div className="stage" data-tilt>
+              <span className="glow" aria-hidden="true" />
+              <div className="nova-sil floater" aria-hidden="true">
+                <span className="head" /><span className="visor" /><span className="torso" /><span className="lens" />
+                <span className="arm arm-l" /><span className="arm arm-r" /><span className="leg leg-l" /><span className="leg leg-r" />
+              </div>
+              <p className="placeholder">Placeholder</p>
+            </div>
+            <div className="agent-body">
+              <Chip kind="demo" tone="lab" suffix="Scripted on web" pulse />
+              <h3 className="agent-name">NOVA</h3>
+              <p>“I am NOVA, your guide tonight.” The web version plays pre-written lines, not live AI.</p>
+              <External className="btn btn-agent" href={STARC}>Meet NOVA <Arrow /></External>
+            </div>
+          </article>
+          <article className="agent" style={{'--sig': 'var(--agent-vera)'}}>
+            <div className="stage" data-tilt>
+              <span className="glow glow-vera" aria-hidden="true" />
+              <div className="vera-ring floater" aria-hidden="true"><span /></div>
+            </div>
+            <div className="agent-body">
+              <Chip kind="demo" tone="lab" suffix="Scripted on web" pulse />
+              <h3 className="agent-name">VERA</h3>
+              <p>“I am VERA. I give short hints and bring back what you miss.” The web version plays pre-written lines, not live AI.</p>
+              <External className="btn btn-agent" href={STARC}>Meet VERA <Arrow /></External>
+            </div>
+          </article>
+        </div>
+        <div className="projects" id="personal-projects">
+          <article className="proj">
+            <img src="/media/servicenow-lab-demo_1200x750.webp" width="1200" height="750" alt="ServiceNow laboratory access-control simulator, with a list of safety issues and an evaluation trace." loading="lazy" />
+            <div>
+              <Chip kind="demo" tone="lab" />
+              <h3>ServiceNow lab</h3>
+              <p>A laboratory application for exploring service workflows.</p>
+              <External className="text-link" href={SERVICENOW}>View the project <Arrow /></External>
+            </div>
+          </article>
+          <article className="proj">
+            <img src="/media/azure-devops-hub_1200x750.webp" width="1200" height="750" alt="Azure DevOps Learning Hub home page, headed Learn Azure DevOps as one connected delivery system." loading="lazy" />
+            <div>
+              <Chip kind="functional" tone="lab" suffix="Link check pending" />
+              <h3>Azure DevOps Learning Hub</h3>
+              <p>A practical learning resource for Boards, Repos and Pipelines.</p>
+              <External className="text-link" href={AZURE}>Open the hub <Arrow /></External>
+            </div>
+          </article>
+        </div>
+        <Legend tone="lab" label="Status chips · Lab (filled, dark ink)" />
+      </div>
+    </section>
   );
 }
 
@@ -137,249 +271,9 @@ function Footer() {
   return (
     <footer className="site-footer">
       <div className="wrap footer-inner">
-        <p>Dustin S. Ford · Project leader, Navy veteran, lifelong learner</p>
-        <External href={LINKEDIN}>LinkedIn</External>
+        <p>Dustin Ford · <External href={LINKEDIN}>linkedin.com/in/dustin-s-ford</External></p>
       </div>
     </footer>
-  );
-}
-
-function Role({years, title, org, detail}) {
-  const head = (
-    <span className="role-head">
-      <span className="role-years">{years}</span>
-      <span className="role-main">
-        {title ? <span className="role-title">{title}</span> : null}
-        <span className="role-org">{org}</span>
-      </span>
-    </span>
-  );
-  if (!detail) return <article className="role">{head}</article>;
-  return (
-    <details className="role" open>
-      <summary>{head}</summary>
-      <div className="role-panel">
-        <div className="role-panel-inner">
-          <p className="role-detail">{detail}</p>
-        </div>
-      </div>
-    </details>
-  );
-}
-
-function Home() {
-  return (
-    <>
-      <section className="hero" aria-labelledby="hero-title">
-        <div className="hero-grid" aria-hidden="true" />
-        <div className="hero-grid hero-grid-hot" aria-hidden="true" />
-        <div className="wrap hero-layout">
-          <div className="hero-copy">
-            <p className="chip chip-accent">Mission log · 2002 → now</p>
-            <h1 id="hero-title">Complex missions, kept on course.</h1>
-            <p className="lede">
-              I'm Dustin S. Ford. I spent over 20 years in the Navy, finishing as Chief Air Traffic Controller, and I have 15+ years leading people, projects and training across military and civilian work.
-            </p>
-            <div className="hero-actions">
-              <a className="button button-primary" href="#mission-log">
-                See the mission log <Arrow />
-              </a>
-              <External className="button button-secondary" href={LINKEDIN}>
-                Connect on LinkedIn <Arrow />
-              </External>
-            </div>
-            <p className="cred-line">MBA · PMP · Ed.D. candidate · AI4PI · Top Secret clearance · Navy veteran</p>
-          </div>
-          <aside className="console" aria-label="Cleared career totals">
-            <div className="console-head">
-              <p className="chip chip-status chip-plain">Cleared career totals</p>
-            </div>
-            <div className="stat-grid">
-              <article className="stat-card">
-                <p className="stat-value">
-                  <span className="sr-only">20+</span>
-                  <span aria-hidden="true" data-count="20" data-suffix="+" data-final="20+" data-delay="0">20+</span>
-                </p>
-                <p className="stat-label">Years of military service, U.S. Navy 2002 to 2022</p>
-              </article>
-              <article className="stat-card">
-                <p className="stat-value">
-                  <span className="sr-only">15+</span>
-                  <span aria-hidden="true" data-count="15" data-suffix="+" data-final="15+" data-delay="80">15+</span>
-                </p>
-                <p className="stat-label">Years leading people, projects and training</p>
-              </article>
-              <article className="stat-card">
-                <p className="stat-value">
-                  <span className="sr-only">$12M</span>
-                  <span aria-hidden="true" data-count="12" data-prefix="$" data-suffix="M" data-final="$12M" data-delay="160">$12M</span>
-                </p>
-                <p className="stat-label">Air traffic control simulator training upgrades</p>
-              </article>
-              <article className="stat-card">
-                <p className="stat-value">
-                  <span className="sr-only">54,000+</span>
-                  <span aria-hidden="true" data-count="54000" data-group="true" data-suffix="+" data-final="54,000+" data-delay="240">54,000+</span>
-                </p>
-                <p className="stat-label">Training hours, Navy instructor tour 2017 – 2022</p>
-              </article>
-              <article className="stat-card">
-                <p className="stat-value">
-                  <span className="sr-only">1,270+</span>
-                  <span aria-hidden="true" data-count="1270" data-group="true" data-suffix="+" data-final="1,270+" data-delay="320">1,270+</span>
-                </p>
-                <p className="stat-label">Students trained, with 61 instructors over the full tour</p>
-              </article>
-              <article className="stat-card">
-                <p className="stat-value">
-                  <span className="sr-only">5 / 7</span>
-                  <span aria-hidden="true" data-count="5" data-count-b="7" data-final="5 / 7" data-delay="400">5 / 7</span>
-                </p>
-                <p className="stat-label">Projects managed at once / in total at GovCIO</p>
-              </article>
-            </div>
-          </aside>
-        </div>
-      </section>
-
-      <section className="timeline" id="mission-log" aria-labelledby="mission-title">
-        <div className="wrap">
-          <div className="section-head">
-            <p className="kicker">02 · Mission log</p>
-            <h2 className="section-title" id="mission-title">Every role, in order.</h2>
-            <p className="lede">
-              Over 20 years of military service, then civilian project leadership.<span className="detail-hint"> Open any row for the detail.</span>
-            </p>
-          </div>
-          <div className="timeline-layout">
-            <div className="rail" aria-hidden="true"><span className="rail-fill" /></div>
-            <div className="timeline-rows">
-              {roles.map((role) => <Role key={role.years + role.org} {...role} />)}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="credentials" id="credentials" aria-labelledby="credentials-title">
-        <div className="wrap">
-          <div className="section-head">
-            <p className="kicker">03 · Credentials</p>
-            <h2 className="section-title" id="credentials-title">Trained, certified, cleared.</h2>
-          </div>
-          <div className="badge-grid">
-            {credentials.map((item) => (
-              <article className="badge" key={item.mark}>
-                <p className="badge-mark">{item.mark}</p>
-                <div>
-                  <h3 className="badge-name">{item.name}</h3>
-                  <p className="badge-detail">{item.detail}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-          <article className="research">
-            <p className="research-kicker">Research</p>
-            <div>
-              <h3 className="research-title">Operating BEAT framework, presented at I/ITSEC 2025</h3>
-              <p className="research-body">A published personal framework on acquisition timelines. It has never been applied in a DoD or real program.</p>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <section className="lab" id="lab" aria-labelledby="lab-title">
-        <div className="wrap">
-          <div className="section-head">
-            <p className="kicker">04 · Systems online</p>
-            <h2 className="section-title" id="lab-title">What I build on my own time.</h2>
-            <p className="lede">Personal projects: an XR app for Meta Quest, an AI agent team and two learning tools.</p>
-          </div>
-          <div className="status-board">
-            <p className="status-label">System status</p>
-            <p className="status-item"><span>Quest Prime</span> <Status pulse>In progress</Status></p>
-            <p className="status-item"><span>AI agent fleet</span> <Status pulse>Running</Status></p>
-            <p className="status-item"><span>ServiceNow lab</span> <Status>Lab</Status></p>
-            <p className="status-item"><span>Azure DevOps Learning Hub</span> <Status>Live</Status></p>
-          </div>
-          <article className="prime" data-tilt>
-            <div className="prime-stage">
-              <div className="prime-backdrop" aria-hidden="true">
-                <span className="prime-glow" />
-                <span className="prime-shadow" />
-              </div>
-              <img
-                className="prime-figure"
-                src="/media/prime-hero-transparent-trim-1200h.webp"
-                width="458"
-                height="1200"
-                alt="Quest Prime, a blue and gold humanoid robot with a white visor and a glowing circular chest core."
-              />
-            </div>
-            <div className="prime-copy">
-              <div className="prime-meta">
-                <Status pulse>In progress</Status>
-                <span className="card-index">01</span>
-              </div>
-              <h3 className="prime-title">Quest Prime</h3>
-              <p className="lede">A VR and AI assistant I am building for Meta Quest.</p>
-              <div className="prime-chips">
-                <span className="chip chip-neutral">Meta Quest</span>
-                <span className="chip chip-neutral">XR</span>
-                <span className="chip chip-neutral">AI assistant</span>
-              </div>
-            </div>
-          </article>
-          <div className="project-grid">
-            <article className="project-card">
-              <div className="fleet-art" aria-hidden="true"><span>AI agent fleet</span></div>
-              <div className="card-meta">
-                <p className="card-status"><span className="dot dot-pulse" aria-hidden="true" />Running</p>
-                <p className="card-index">02</p>
-              </div>
-              <h3>AI agent fleet</h3>
-              <p>A team of AI agents that help run my research and projects.</p>
-            </article>
-            <article className="project-card">
-              <div className="project-visual">
-                <img src="/media/servicenow-lab-demo_1200x750.webp" width="1200" height="750" alt="ServiceNow laboratory access-control simulator, with a list of safety issues and an evaluation trace." loading="lazy" />
-              </div>
-              <div className="card-meta">
-                <p className="card-status"><span className="dot" aria-hidden="true" />Lab</p>
-                <p className="card-index">03</p>
-              </div>
-              <h3>ServiceNow lab</h3>
-              <p>A laboratory application for exploring service workflows.</p>
-              <External className="text-link" href={SERVICENOW}>View the project <Arrow /></External>
-            </article>
-            <article className="project-card">
-              <div className="project-visual">
-                <img src="/media/azure-devops-hub_1200x750.webp" width="1200" height="750" alt="Azure DevOps Learning Hub home page, headed Learn Azure DevOps as one connected delivery system." loading="lazy" />
-              </div>
-              <div className="card-meta">
-                <p className="card-status"><span className="dot" aria-hidden="true" />Live</p>
-                <p className="card-index">04</p>
-              </div>
-              <h3>Azure DevOps Learning Hub</h3>
-              <p>A practical learning resource for Boards, Repos and Pipelines.</p>
-              <External className="text-link" href={AZURE}>Open the hub <Arrow /></External>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section className="contact" id="contact" aria-labelledby="contact-title">
-        <div className="wrap contact-inner">
-          <p className="kicker">05 · Open a channel</p>
-          <h2 className="section-title" id="contact-title">Good work starts with a good question.</h2>
-          <p className="lede">Interested in a project, an idea, or a conversation about working together?</p>
-          <External className="button button-primary" href={LINKEDIN}>
-            Start a conversation on LinkedIn <Arrow />
-          </External>
-          <External className="contact-url" href={LINKEDIN}>linkedin.com/in/dustin-s-ford</External>
-          <p className="contact-note">For a résumé tailored to a role, request it on LinkedIn.</p>
-        </div>
-      </section>
-    </>
   );
 }
 
@@ -388,222 +282,57 @@ function NotFound() {
     <section className="not-found">
       <div className="wrap">
         <p className="kicker">404</p>
-        <h1 className="section-title">Page not found.</h1>
-        <p className="lede">That address doesn’t lead to a page in this portfolio.</p>
-        <a className="button button-primary" href="/">Return home <Arrow /></a>
+        <h1>Page not found.</h1>
+        <p className="lede">That address does not lead to a page on this site.</p>
+        <a className="btn btn-primary" href="/">Return home <Arrow /></a>
       </div>
     </section>
   );
 }
 
-function cubicBezier(x1, y1, x2, y2) {
-  const A = (a, b) => 1 - 3 * b + 3 * a;
-  const B = (a, b) => 3 * b - 6 * a;
-  const C = (a) => 3 * a;
-  const sample = (t, a, b) => ((A(a, b) * t + B(a, b)) * t + C(a)) * t;
-  const slope = (t, a, b) => 3 * A(a, b) * t * t + 2 * B(a, b) * t + C(a);
-  return (x) => {
-    let t = x;
-    for (let i = 0; i < 6; i += 1) {
-      const s = slope(t, x1, x2);
-      if (Math.abs(s) < 1e-4) break;
-      t = Math.min(1, Math.max(0, t - (sample(t, x1, x2) - x) / s));
-    }
-    return sample(t, y1, y2);
-  };
-}
-
-const easeOut = cubicBezier(0.16, 1, 0.3, 1);
-
-function formatStat(node, amount, second) {
-  if (node.dataset.countB) return `${Math.round(amount)} / ${Math.round(second)}`;
-  const prefix = node.dataset.prefix || '';
-  const suffix = node.dataset.suffix || '';
-  const rounded = Math.round(amount);
-  const body = node.dataset.group === 'true' ? rounded.toLocaleString('en-US') : String(rounded);
-  return `${prefix}${body}${suffix}`;
+function Home() {
+  const [mode, setMode] = useState('pro');
+  return (
+    <>
+      <Header mode={mode} setMode={setMode} />
+      <main id="content" tabIndex={-1}>
+        <Professional />
+        <Lab />
+      </main>
+      <Footer />
+      <Motion />
+    </>
+  );
 }
 
 function Motion() {
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const fine = window.matchMedia('(pointer: fine)').matches;
-    const cleanups = [];
-
-    const button = document.querySelector('.menu-button');
-    const nav = document.getElementById('site-nav');
-    if (button && nav) {
-      const setOpen = (open) => {
-        nav.classList.toggle('is-open', open);
-        button.setAttribute('aria-expanded', open ? 'true' : 'false');
-        button.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-      };
-      const onButton = () => {
-        const open = button.getAttribute('aria-expanded') !== 'true';
-        setOpen(open);
-        if (open) nav.querySelector('a')?.focus();
-      };
-      const onKey = (event) => {
-        if (event.key === 'Escape' && button.getAttribute('aria-expanded') === 'true') {
-          setOpen(false);
-          button.focus();
-        }
-      };
-      const onNav = (event) => {
-        if (event.target.closest('a')) setOpen(false);
-      };
-      const onResize = () => {
-        if (window.innerWidth >= 980) setOpen(false);
-      };
-      button.addEventListener('click', onButton);
-      document.addEventListener('keydown', onKey);
-      nav.addEventListener('click', onNav);
-      window.addEventListener('resize', onResize);
-      cleanups.push(() => {
-        button.removeEventListener('click', onButton);
-        document.removeEventListener('keydown', onKey);
-        nav.removeEventListener('click', onNav);
-        window.removeEventListener('resize', onResize);
-      });
-    }
-
-    const hero = document.querySelector('.hero');
-    if (hero && fine && !reduce) {
+    if (reduce || !fine) return undefined;
+    const cards = [...document.querySelectorAll('[data-tilt]')];
+    const clean = [];
+    cards.forEach((card) => {
       const move = (event) => {
         if (event.pointerType && event.pointerType !== 'mouse') return;
-        const rect = hero.getBoundingClientRect();
-        hero.style.setProperty('--px', `${event.clientX - rect.left}px`);
-        hero.style.setProperty('--py', `${event.clientY - rect.top}px`);
-        hero.classList.add('is-pointer');
-      };
-      const leave = () => hero.classList.remove('is-pointer');
-      hero.addEventListener('pointermove', move);
-      hero.addEventListener('pointerleave', leave);
-      cleanups.push(() => {
-        hero.removeEventListener('pointermove', move);
-        hero.removeEventListener('pointerleave', leave);
-      });
-    }
-
-    const consoleEl = document.querySelector('.console');
-    if (consoleEl && !reduce) {
-      const nodes = [...consoleEl.querySelectorAll('[data-count]')];
-      let frame = 0;
-      let started = false;
-      const start = () => {
-        if (started) return;
-        started = true;
-        const origin = performance.now();
-        nodes.forEach((node) => {
-          node.textContent = formatStat(node, 0, 0);
-        });
-        const step = (now) => {
-          let done = true;
-          nodes.forEach((node) => {
-            const delay = Number(node.dataset.delay || 0);
-            const progress = Math.min(1, Math.max(0, (now - origin - delay) / 1200));
-            if (progress < 1) done = false;
-            const eased = easeOut(progress);
-            const end = Number(node.dataset.count);
-            const endB = Number(node.dataset.countB || 0);
-            node.textContent = progress >= 1 ? node.dataset.final : formatStat(node, end * eased, endB * eased);
-          });
-          if (!done) frame = requestAnimationFrame(step);
-        };
-        frame = requestAnimationFrame(step);
-      };
-      const visible = () => {
-        const rect = consoleEl.getBoundingClientRect();
-        const shown = Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0);
-        return rect.height > 0 && shown / rect.height >= 0.4;
-      };
-      if (visible()) start();
-      const observer = new IntersectionObserver((entries) => {
-        if (entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.4)) {
-          start();
-          observer.disconnect();
-        }
-      }, {threshold: [0.4, 0.75, 1]});
-      observer.observe(consoleEl);
-      cleanups.push(() => {
-        observer.disconnect();
-        cancelAnimationFrame(frame);
-      });
-    }
-
-    const prime = document.querySelector('[data-tilt]');
-    if (prime && fine && !reduce) {
-      const move = (event) => {
-        if (event.pointerType && event.pointerType !== 'mouse') return;
-        const rect = prime.getBoundingClientRect();
+        const rect = card.getBoundingClientRect();
         const px = (event.clientX - rect.left) / rect.width - 0.5;
         const py = (event.clientY - rect.top) / rect.height - 0.5;
-        prime.classList.add('is-tilting');
-        prime.style.transform = `perspective(900px) rotateX(${(-py * 16).toFixed(2)}deg) rotateY(${(px * 16).toFixed(2)}deg)`;
+        card.classList.add('is-tilting');
+        card.style.transform = `perspective(900px) rotateX(${(-py * 12).toFixed(2)}deg) rotateY(${(px * 12).toFixed(2)}deg)`;
       };
       const leave = () => {
-        prime.classList.remove('is-tilting');
-        prime.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg)';
+        card.classList.remove('is-tilting');
+        card.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg)';
       };
-      prime.addEventListener('pointermove', move);
-      prime.addEventListener('pointerleave', leave);
-      cleanups.push(() => {
-        prime.removeEventListener('pointermove', move);
-        prime.removeEventListener('pointerleave', leave);
+      card.addEventListener('pointermove', move);
+      card.addEventListener('pointerleave', leave);
+      clean.push(() => {
+        card.removeEventListener('pointermove', move);
+        card.removeEventListener('pointerleave', leave);
       });
-    }
-
-    if (!reduce && !CSS.supports('animation-timeline', 'view()')) {
-      const rows = [...document.querySelectorAll('.timeline .role')];
-      const rail = document.querySelector('.rail-fill');
-      const onScroll = () => {
-        const mid = window.innerHeight / 2;
-        let current = null;
-        let best = Infinity;
-        rows.forEach((row) => {
-          const rect = row.getBoundingClientRect();
-          if (rect.bottom < 0 || rect.top > window.innerHeight) return;
-          const distance = Math.abs((rect.top + rect.bottom) / 2 - mid);
-          if (distance < best) {
-            best = distance;
-            current = row;
-          }
-        });
-        rows.forEach((row) => row.classList.toggle('is-current', row === current));
-        const section = document.querySelector('.timeline-layout');
-        if (rail && section) {
-          const rect = section.getBoundingClientRect();
-          const progress = Math.min(1, Math.max(0.08, (mid - rect.top) / rect.height));
-          rail.style.transform = `scaleY(${progress})`;
-          rail.style.transformOrigin = 'top center';
-          rail.style.height = '100%';
-        }
-      };
-      onScroll();
-      window.addEventListener('scroll', onScroll, {passive: true});
-      cleanups.push(() => window.removeEventListener('scroll', onScroll));
-    } else if (!reduce) {
-      const rows = [...document.querySelectorAll('.timeline .role')];
-      const onScroll = () => {
-        const mid = window.innerHeight / 2;
-        let current = null;
-        let best = Infinity;
-        rows.forEach((row) => {
-          const rect = row.getBoundingClientRect();
-          if (rect.bottom < 0 || rect.top > window.innerHeight) return;
-          const distance = Math.abs((rect.top + rect.bottom) / 2 - mid);
-          if (distance < best) {
-            best = distance;
-            current = row;
-          }
-        });
-        rows.forEach((row) => row.classList.toggle('is-current', row === current));
-      };
-      window.addEventListener('scroll', onScroll, {passive: true});
-      cleanups.push(() => window.removeEventListener('scroll', onScroll));
-    }
-
-    return () => cleanups.forEach((fn) => fn());
+    });
+    return () => clean.forEach((fn) => fn());
   }, []);
   return null;
 }
@@ -611,16 +340,20 @@ function Motion() {
 export function App({path: givenPath}) {
   let path = givenPath || (typeof window !== 'undefined' ? window.location.pathname : '/');
   if (path !== '/' && !path.endsWith('/')) path += '/';
-  const home = path === '/';
+  if (path === '/') {
+    return (
+      <>
+        <a className="skip-link" href="#content">Skip to content</a>
+        <Home />
+      </>
+    );
+  }
   return (
     <>
       <a className="skip-link" href="#content">Skip to content</a>
-      <Header />
-      <main id="content" tabIndex="-1">
-        {home ? <Home /> : <NotFound />}
-      </main>
+      <Header mode="pro" setMode={() => {}} />
+      <main id="content" tabIndex={-1}><NotFound /></main>
       <Footer />
-      <Motion />
     </>
   );
 }

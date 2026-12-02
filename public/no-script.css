@@ -1,12 +1,4 @@
-@media (max-width: 979px) {
+@media (max-width: 980px) {
   .menu-button { display: none !important; }
-  .site-nav {
-    display: flex !important;
-    position: static !important;
-    width: auto !important;
-    transform: none !important;
-    padding: 8px 0 12px !important;
-    background: transparent !important;
-  }
-  .nav-links { flex-direction: column !important; }
+  .site-nav { display: block !important; position: static !important; border: 0 !important; padding: 0 0 12px !important; }
 }
