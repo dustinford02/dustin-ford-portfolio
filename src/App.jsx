@@ -140,8 +140,7 @@ function Professional() {
             <article className="tl fade-up">
               <p className="yr">2023 – 2026</p>
               <div>
-                <h3>Project Manager</h3>
-                <p className="org">GovCIO</p>
+                <h3>GovCIO</h3>
                 <p>Project Manager, 2024 to 2026</p>
                 <p>Managed 5 projects at once and 7 in total.</p>
               </div>

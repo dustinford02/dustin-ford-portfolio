@@ -46,6 +46,10 @@ for (const file of await files(root)) {
   const headText = heads.join('\n');
   if (/Complex missions/.test(headText)) hits.push(`${path.relative(root, file)}: Complex missions in title or meta`);
   if (/\u2014/.test(headText)) hits.push(`${path.relative(root, file)}: em dash in title or meta`);
+  const govcio = text.match(/2023 – 2026[\s\S]{0,500}?<\/article>/);
+  if (govcio && /<h3>\s*Project Manager\s*<\/h3>/.test(govcio[0])) {
+    hits.push(`${path.relative(root, file)}: GovCIO card heading is Project Manager`);
+  }
 }
 async function pdfsUnder(dir) {
   const found = [];
