@@ -21,6 +21,8 @@ const needles = [
   {label: '.jsx', re: /(?:^|[^A-Za-z])(?![A-Za-z]{1,2}\.jsx\b)[\w./-]*\.jsx\b/},
   {label: '.md', re: /\.md/},
   {label: 'adbe352', re: /adbe352/},
+  {label: 'Status chips', re: /Status chips/},
+  {label: 'Link check pending', re: /Link check pending/i},
 ];
 
 async function files(dir) {
@@ -39,6 +41,30 @@ for (const file of await files(root)) {
   for (const needle of needles) {
     if (needle.re.test(text)) hits.push(`${path.relative(root, file)}: ${needle.label}`);
   }
+  if (path.extname(file) !== '.html') continue;
+  const heads = [...text.matchAll(/<title[^>]*>[\s\S]*?<\/title>|<meta\b[^>]*>/gi)].map((match) => match[0]);
+  const headText = heads.join('\n');
+  if (/Complex missions/.test(headText)) hits.push(`${path.relative(root, file)}: Complex missions in title or meta`);
+  if (/\u2014/.test(headText)) hits.push(`${path.relative(root, file)}: em dash in title or meta`);
+}
+async function pdfsUnder(dir) {
+  const found = [];
+  let entries;
+  try {
+    entries = await readdir(dir, {withFileTypes: true});
+  } catch (error) {
+    if (error.code === 'ENOENT') return found;
+    throw error;
+  }
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) found.push(...await pdfsUnder(full));
+    else if (entry.name.toLowerCase().endsWith('.pdf')) found.push(full);
+  }
+  return found;
+}
+for (const file of [...await pdfsUnder('public/downloads'), ...await pdfsUnder(path.join(root, 'downloads'))]) {
+  hits.push(file);
 }
 if (hits.length) {
   console.error(hits.join('\n'));

@@ -7,9 +7,10 @@ const template=await fs.readFile('dist/client/index.html','utf8');
 const siteUrl='https://dustin-ford-portfolio.dustinford02.workers.dev';
 const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 for(const route of [...routes,'/404/']){
- const title=titles[route]||'Page not found — Dustin S. Ford';
+ const title=titles[route]||'Page not found | Dustin S. Ford';
  let html=template.replace('<div id="root"></div>',()=>`<div id="root">${render(route)}</div>`).replace(/<title>.*?<\/title>/,()=>`<title>${escape(title)}</title>`);
  html=html.replace(/<meta property="og:title" content="[^"]*"\s*\/>/,()=>`<meta property="og:title" content="${escape(title)}" />`);
+ html=html.replace(/<meta name="twitter:title" content="[^"]*"\s*\/>/,()=>`<meta name="twitter:title" content="${escape(title)}" />`);
  html=html.replace('</head>',()=>`${route==='/404/'?'<meta name="robots" content="noindex, follow" />':`<link rel="canonical" href="${siteUrl}${route}" />`}\n</head>`);
  const file=route==='/404/'?'dist/client/404.html':path.join('dist/client',route.slice(1),'index.html');
  await fs.mkdir(path.dirname(file),{recursive:true});await fs.writeFile(file,html);

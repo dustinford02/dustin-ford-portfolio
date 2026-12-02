@@ -7,7 +7,7 @@ const AZURE = 'https://dustinford02.github.io/azure-devops-learning-hub/';
 
 export const routes = ['/'];
 export const titles = {
-  '/': 'Dustin S. Ford — Complex missions, kept on course.',
+  '/': 'Dustin S. Ford | Portfolio',
 };
 
 const MODES = [
@@ -50,15 +50,6 @@ function Chip({kind, tone, word, suffix, pulse = false}) {
       <span className="chip-icon" aria-hidden="true">{item.glyph}</span>
       <span>{label}</span>
     </span>
-  );
-}
-
-function Legend({tone, label}) {
-  return (
-    <div className="legend">
-      <p className="legend-label">{label}</p>
-      {Object.keys(STATUS).map((kind) => <Chip key={kind} kind={kind} tone={tone} />)}
-    </div>
   );
 }
 
@@ -149,15 +140,16 @@ function Professional() {
             <article className="tl fade-up">
               <p className="yr">2023 – 2026</p>
               <div>
-                <h3>Project Manager, 2024 to 2026</h3>
+                <h3>Project Manager</h3>
                 <p className="org">GovCIO</p>
+                <p>Project Manager, 2024 to 2026</p>
                 <p>Managed 5 projects at once and 7 in total.</p>
               </div>
             </article>
             <article className="tl fade-up">
               <p className="yr">2017 – 2022</p>
               <div>
-                <h3>NATTC training tour, 2017 to 2022</h3>
+                <h3>NATTC training tour</h3>
                 <p className="org">NATTC</p>
                 <p>54,000+ training hours. 1,270+ students and 61 instructors over the full tour.</p>
               </div>
@@ -165,7 +157,7 @@ function Professional() {
             <article className="tl fade-up">
               <p className="yr">2002 – 2022</p>
               <div>
-                <h3>Air Traffic Controller, U.S. Navy, 2002 to 2022</h3>
+                <h3>Air Traffic Controller, U.S. Navy</h3>
                 <p className="org">U.S. Navy</p>
                 <p>Over 20 years of military service. Finished as Chief Air Traffic Controller.</p>
               </div>
@@ -183,7 +175,6 @@ function Professional() {
             </div>
           </div>
         </div>
-        <Legend tone="pro" label="Status chips · Pro (outline)" />
       </div>
     </section>
   );
@@ -254,14 +245,13 @@ function Lab() {
           <article className="proj">
             <img src="/media/azure-devops-hub_1200x750.webp" width="1200" height="750" alt="Azure DevOps Learning Hub home page, headed Learn Azure DevOps as one connected delivery system." loading="lazy" />
             <div>
-              <Chip kind="functional" tone="lab" suffix="Link check pending" />
+              <Chip kind="functional" tone="lab" />
               <h3>Azure DevOps Learning Hub</h3>
               <p>A practical learning resource for Boards, Repos and Pipelines.</p>
               <External className="text-link" href={AZURE}>Open the hub <Arrow /></External>
             </div>
           </article>
         </div>
-        <Legend tone="lab" label="Status chips · Lab (filled, dark ink)" />
       </div>
     </section>
   );
