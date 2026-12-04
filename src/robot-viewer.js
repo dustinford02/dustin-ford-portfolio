@@ -18,25 +18,27 @@
 // the bottom edge of the stage, which sits on the gold floor ring.
 import {
   Box3, Cache, CanvasTexture, Color, DirectionalLight, HemisphereLight,
-  LinearFilter, LinearMipmapLinearFilter, MathUtils, Mesh, MeshBasicMaterial, NeutralToneMapping, PMREMGenerator,
-  PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, Vector3, WebGLRenderer,
+  ACESFilmicToneMapping, AgXToneMapping, LinearFilter, LinearMipmapLinearFilter, MathUtils, Mesh, MeshBasicMaterial,
+  NeutralToneMapping, PMREMGenerator, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, Vector3, WebGLRenderer,
 } from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 // Quest Prime: the build's own Prime (rev3A body, PrimeShoulderPlates_C_v11c, forearm bars, visor band and chest lens)
 // exported from Unity in the hero pose (idle, arms at rest) and baked for the web. Same studio as the orbit page accepted
-// on 2026-12-03 (warm key, cool fill, rims, a room environment for reflections). Neutral tone mapping and exposure
-// are set so the chrome and the visor and lens read. Navy hue is the authored colour.
+// on 2026-12-03 (warm key, cool fill, rims). A room environment adds the reflections. Exposure, tone mapping, and the
+// direct-light scale are the values picked by tools/measure-prime-light.mjs against the hero still. Navy hue is the
+// authored colour. Anisotropic filtering is applied to the Prime textures.
 // NOVA: the Meshy "Azure Automaton", simplified in d324afa from 163,513 triangles to 73,579. Not the original
 // mesh unchanged. Lit like model-viewer's neutral default, with no viewer-side recolor.
-// Prime's still is the fallback. On a wide screen the 3D model replaces it. Viewer-side tuning (gold stripes,
-// visor height, texture sharpness) changes how that model draws; the still PNG is not recolored.
+// Prime's still is the fallback. On a wide screen the 3D model replaces it. Viewer-side tuning (visor height,
+// anisotropic filtering, lens and visor brightness) changes how that model draws; the still PNG is not recolored.
+// Gold keeps the authored stripe colour.
 const ROBOTS = {
   prime: {
     model: '/media/robots/prime/prime.gltf',
     restYaw: -32, sway: 14, period: 10, hoverYaw: -12, follow: 10,
-    tone: NeutralToneMapping, exposure: 2.45, studio: 'prime', glow: true,
+    tone: NeutralToneMapping, exposure: 1.15, studio: 'prime', glow: true,
   },
   nova: {
     model: '/media/robots/nova/nova.gltf',
@@ -54,19 +56,46 @@ const POOL_SCALE = 0.17; // point (decay 1.6, about 3 m above): 1 / 3^1.6
 const IDLE_FRAME_MS = 1000 / 30; // the slow idle sway needs no more than 30 renders a second
 const VISOR_HEIGHT = 0.821; // HeadLightBand local Y is the visor height; 0.0274 H -> the hero's 0.0225 H
 
+const TONE_MAP = {
+  neutral: NeutralToneMapping,
+  aces: ACESFilmicToneMapping,
+  agx: AgXToneMapping,
+};
+
+// Prime lighting. The sweep in tools/measure-prime-light.mjs overwrites these once it has a winner.
+// lightScale multiplies the direct lights so they do not stack on top of the room environment.
+const PRIME_LIGHT = {
+  tone: 'neutral',
+  exposure: 1.15,
+  env: 0.85,
+  goldEnv: 0.85,
+  lens: 1.15,
+  visor: 1.15,
+  lightScale: 0.5,
+};
+
+// three's Cache.add and Cache.get do nothing until this is set, so a preload would be downloaded again by the loader.
+Cache.enabled = true;
+
 // Prime-only. Gold albedo stays the authored stripe colour so the gold area does not grow.
-// Chrome comes from the room environment. Lens and visor emissive are lifted a step.
-function tunePrime(model, renderer) {
+// Chrome comes from the room environment. Lens and visor emissive start from the authored strength.
+function tunePrime(model, renderer, light) {
   const aniso = renderer.capabilities.getMaxAnisotropy();
+  const tuned = {gold: [], lens: [], visor: []};
   model.traverse((object) => {
     if (!object.isMesh) return;
     for (const material of [].concat(object.material)) {
       if (material.name === 'PrimeShoulderPlate_Gold') {
-        material.envMapIntensity = 1.35;
+        material.envMapIntensity = light.goldEnv;
+        tuned.gold.push(material);
       } else if (material.name === 'PrimeChestLens') {
-        material.emissiveIntensity = (material.emissiveIntensity ?? 0.3) * 1.55;
+        const authored = material.emissiveIntensity ?? 0.3;
+        material.emissiveIntensity = authored * light.lens;
+        tuned.lens.push({material, authored});
       } else if (material.name === 'PrimeHeadBand') {
-        material.emissiveIntensity = (material.emissiveIntensity ?? 0.3) * 1.45;
+        const authored = material.emissiveIntensity ?? 0.3;
+        material.emissiveIntensity = authored * light.visor;
+        tuned.visor.push({material, authored});
       }
       for (const key of ['map', 'normalMap', 'metalnessMap', 'roughnessMap', 'aoMap', 'emissiveMap']) {
         const tex = material[key];
@@ -78,33 +107,36 @@ function tunePrime(model, renderer) {
       }
     }
   });
+  return tuned;
 }
 
-function primeStudio(renderer, scene) {
+function primeStudio(renderer, scene, light) {
   const pmrem = new PMREMGenerator(renderer);
   const room = new RoomEnvironment();
   scene.environment = pmrem.fromScene(room, 0.04).texture;
-  scene.environmentIntensity = 1.25;
+  scene.environmentIntensity = light.env;
   room.dispose?.();
   pmrem.dispose();
 
-  scene.add(new HemisphereLight(0xb7c4d8, 0x1a1814, 0.35));
-  const key = new DirectionalLight(0xfff2e0, 2.4);
-  key.position.set(-3.2, 4.6, 3.6);
-  scene.add(key);
-  const fill = new DirectionalLight(0xb8c8e8, 0.7);
-  fill.position.set(4.2, 2.4, 3.0);
-  scene.add(fill);
+  const lights = [];
+  const add = (color, intensity, x, y, z) => {
+    const lamp = new DirectionalLight(color, intensity);
+    lamp.position.set(x, y, z);
+    scene.add(lamp);
+    lights.push({light: lamp, base: intensity});
+  };
+  const hemi = new HemisphereLight(0xb7c4d8, 0x1a1814, 0.35);
+  scene.add(hemi);
+  lights.push({light: hemi, base: 0.35});
+  add(0xfff2e0, 2.4, -3.2, 4.6, 3.6);
+  add(0xb8c8e8, 0.7, 4.2, 2.4, 3.0);
   // Rims and the overhead pool as directional lights: same directions and colours as the accepted orbit page's
   // spot and point lights, without per-pixel cone and distance falloff (fewer, cheaper lights).
-  const dir = (color, intensity, x, y, z) => {
-    const d = new DirectionalLight(color, intensity);
-    d.position.set(x, y - 0.9, z);
-    scene.add(d);
-  };
-  dir(0xe8d2a0, RIM_SCALE * 2.0, -1.6, 1.6, -3.6);
-  dir(0x8aa6c8, RIM_SCALE * 1.5, 2.0, 1.1, -3.4);
-  dir(0xf0e6d0, POOL_SCALE * 0.55, 0.2, 3.4, 0.4);
+  add(0xe8d2a0, RIM_SCALE * 2.0, -1.6, 1.6 - 0.9, -3.6);
+  add(0x8aa6c8, RIM_SCALE * 1.5, 2.0, 1.1 - 0.9, -3.4);
+  add(0xf0e6d0, POOL_SCALE * 0.55, 0.2, 3.4 - 0.9, 0.4);
+  for (const item of lights) item.light.intensity = item.base * light.lightScale;
+  return lights;
 }
 
 function neutralStudio(renderer, scene) {
@@ -138,8 +170,8 @@ function contactShadow(size, center) {
 const ease = (current, goal, rate, dt) => current + (goal - current) * (1 - Math.exp(-rate * dt));
 const wrap = (deg) => ((((deg + 180) % 360) + 360) % 360) - 180;
 
-// Download the glTF, its bin and its images with one AbortSignal, then hand three a cache hit so its
-// own loaders do not start a second fetch. Nothing here replaces window.fetch.
+// Download the glTF, its bin and its images with one AbortSignal. Cache.enabled is set above, so three's
+// own loaders read these bytes instead of fetching them again. Nothing here replaces window.fetch.
 async function preloadModel(url, signal) {
   const gltfURL = new URL(url, window.location.href);
   const directory = new URL('./', gltfURL);
@@ -185,17 +217,19 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
   }
   renderer.setClearColor(new Color(0x000000), 0);
   renderer.outputColorSpace = SRGBColorSpace;
-  renderer.toneMapping = cfg.tone;
-  renderer.toneMappingExposure = cfg.exposure;
+  renderer.toneMapping = robot === 'prime' ? TONE_MAP[PRIME_LIGHT.tone] : cfg.tone;
+  renderer.toneMappingExposure = robot === 'prime' ? PRIME_LIGHT.exposure : cfg.exposure;
   // Pixel ratio capped at 1.5: the stage is small, and 2x costs ~1.8x the fragment work for little visible gain.
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_DPR));
 
   const scene = new Scene();
-  if (cfg.studio === 'prime') primeStudio(renderer, scene);
+  let primeLights = null;
+  if (cfg.studio === 'prime') primeLights = primeStudio(renderer, scene, PRIME_LIGHT);
   else neutralStudio(renderer, scene);
   const camera = new PerspectiveCamera(FOV, 1, 0.05, 60);
 
   let model;
+  let tuned = null;
   let releaseCache = () => {};
   try {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
@@ -203,7 +237,7 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
     model = (await new GLTFLoader().loadAsync(cfg.model)).scene;
     releaseCache();
     releaseCache = () => {};
-    if (robot === 'prime') tunePrime(model, renderer);
+    if (robot === 'prime') tuned = tunePrime(model, renderer, PRIME_LIGHT);
   } catch (error) {
     releaseCache();
     scene.environment?.dispose();
@@ -313,6 +347,39 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
   place();
   // Read-only probes for automated checks: current view angle in degrees (0 = facing the visitor) and renders so far.
   canvas.robotYaw = () => yaw;
+  // The lighting sweep calls this. It is not a control on the page.
+  canvas.robotCalibrate = (patch = {}) => {
+    if (patch.tone && TONE_MAP[patch.tone]) renderer.toneMapping = TONE_MAP[patch.tone];
+    if (patch.exposure != null) renderer.toneMappingExposure = patch.exposure;
+    if (patch.env != null) scene.environmentIntensity = patch.env;
+    if (patch.lightScale != null && primeLights) {
+      for (const item of primeLights) item.light.intensity = item.base * patch.lightScale;
+    }
+    if (patch.goldEnv != null && tuned) for (const material of tuned.gold) material.envMapIntensity = patch.goldEnv;
+    const scaleEmissive = (list, factor) => {
+      if (!tuned || factor == null) return;
+      for (const item of list) {
+        item.material.emissiveIntensity = item.authored * factor;
+        const glowItem = glow.find((entry) => entry.m === item.material);
+        if (glowItem) glowItem.base = item.material.emissiveIntensity;
+      }
+    };
+    scaleEmissive(tuned?.lens, patch.lens);
+    scaleEmissive(tuned?.visor, patch.visor);
+    renderer.render(scene, camera);
+  };
+  canvas.robotPixels = () => {
+    renderer.render(scene, camera);
+    const gl = renderer.getContext();
+    const width = gl.drawingBufferWidth;
+    const height = gl.drawingBufferHeight;
+    const pixels = new Uint8Array(width * height * 4);
+    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    const data = new Uint8ClampedArray(width * height * 4);
+    const row = width * 4;
+    for (let y = 0; y < height; y++) data.set(pixels.subarray((height - 1 - y) * row, (height - y) * row), y * row);
+    return {width, height, data};
+  };
 
   let hovered = false;
   let px = 0;
