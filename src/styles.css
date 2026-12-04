@@ -132,7 +132,7 @@ h1, .professional h1 { font: 700 42px/1.04 var(--font-display); letter-spacing: 
 .aim-r { right: 0; }
 #prime-head, #nova-arm-r, #nova-body, #vera-outer-ring, #vera-inner-orbit, #vera-core { transform-box: fill-box; transform-origin: center; }
 #prime-head { transform-origin: center bottom; }
-#nova-arm-r { transform-origin: 88% 62%; }
+#nova-arm-r { transform-origin: center top; }
 #prime-core { opacity: 0.85; }
 #nova-lightband { opacity: 1; }
 #nova-fingertip { opacity: 0.4; }

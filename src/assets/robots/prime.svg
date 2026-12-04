@@ -1,71 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" aria-hidden="true">
-<defs>
-<linearGradient id="qfPlate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3365c2"/><stop offset=".55" stop-color="#1e4189"/><stop offset="1" stop-color="#122c63"/></linearGradient>
-<linearGradient id="qfDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#15336f"/><stop offset="1" stop-color="#0a1c46"/></linearGradient>
-<linearGradient id="qfGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffdc82"/><stop offset=".5" stop-color="#e3ab3b"/><stop offset="1" stop-color="#b5832a"/></linearGradient>
-<radialGradient id="qfCore" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f2f6ff"/><stop offset=".5" stop-color="#5ee6ff"/><stop offset="1" stop-color="#3fd8ff"/></radialGradient>
-<filter id="qfGlowV" filterUnits="userSpaceOnUse" x="0" y="0" width="400" height="600"><feGaussianBlur in="SourceAlpha" stdDeviation="4" result="b"/><feFlood flood-color="#3fd8ff" flood-opacity=".9"/><feComposite in2="b" operator="in" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-<filter id="qfGlowC" filterUnits="userSpaceOnUse" x="0" y="0" width="400" height="600"><feGaussianBlur in="SourceAlpha" stdDeviation="8" result="b"/><feFlood flood-color="#3fd8ff" flood-opacity=".85"/><feComposite in2="b" operator="in" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-<g id="qfLeg">
-<g fill="url(#qfPlate)" stroke="#050d22" stroke-width="2.4">
-<path d="M158,384H196L194,468H160Z"/>
-<path d="M156,466H198V492H156Z"/>
-<path d="M160,492H196L192,556H164Z"/>
-<path d="M162,552H194L199,570L197,582H150L153,566Z"/>
-</g>
-<g fill="#5ee6ff" stroke="#050d22" stroke-width="1.5">
-<path d="M156,466H198V473H156Z"/>
-<path d="M156,486H198V493H156Z"/>
-<path d="M150,575H197V582H150Z"/>
-</g>
-<path d="M177,392V458M177,500V546" fill="none" stroke="#5ee6ff" stroke-width="1.6"/>
-</g>
-<g id="qfArmU">
-<path d="M106,182H134L136,250H104Z" fill="url(#qfPlate)" stroke="#050d22" stroke-width="2.4"/>
-<path d="M102,246H138V262H102Z" fill="#5ee6ff" stroke="#050d22" stroke-width="1.5"/>
-<path d="M120,190V240" fill="none" stroke="#5ee6ff" stroke-width="1.6"/>
-</g>
-<g id="qfArmF">
-<path d="M105,262H135L132,318H108Z" fill="url(#qfPlate)" stroke="#050d22" stroke-width="2.4"/>
-<path d="M106,314H134V324H106Z" fill="#5ee6ff" stroke="#050d22" stroke-width="1.5"/>
-<path d="M108,324H132L135,350L129,364H111L105,350Z" fill="url(#qfPlate)" stroke="#050d22" stroke-width="2.4"/>
-<path d="M120,270V308" fill="none" stroke="#5ee6ff" stroke-width="1.6"/>
-<path d="M116,338V358M124,338V358" fill="none" stroke="#050d22" stroke-width="1.4" opacity=".8"/>
-</g>
-<g id="qfPaul">
-<path d="M90,164L110,138L154,134V190L100,198Z" fill="url(#qfPlate)" stroke="#050d22" stroke-width="2.4"/>
-<path d="M124,137V193" fill="none" stroke="#5ee6ff" stroke-width="1.8"/>
-<path d="M90,164L100,198L154,190" fill="none" stroke="#050d22" stroke-width="6"/>
-<path d="M90,164L100,198L154,190" fill="none" stroke="#5ee6ff" stroke-width="3.6"/>
-</g>
-</defs>
-<g id="prime-body" stroke-linejoin="round" stroke-linecap="round">
-<path d="M188,116H212V142H188Z" fill="url(#qfDark)" stroke="#050d22" stroke-width="2.4"/>
-<use href="#qfLeg"/>
-<use href="#qfLeg" transform="matrix(-1 0 0 1 400 0)"/>
-<g fill="url(#qfPlate)" stroke="#050d22" stroke-width="2.4">
-<path d="M158,332H242L252,364L238,388H162L148,364Z"/>
-<rect x="170" y="276" width="60" height="16" rx="3"/>
-<rect x="172" y="294" width="56" height="16" rx="3"/>
-<rect x="175" y="312" width="50" height="16" rx="3"/>
-<path d="M150,138H250L260,170L250,238L234,272H166L150,238L140,170Z"/>
-</g>
-<path d="M190,334H210V386H190Z" fill="url(#qfDark)" stroke="#e3ab3b" stroke-width="1.6"/>
-<path d="M176,148H224L222,258L200,270L178,258Z" fill="url(#qfDark)" stroke="#e3ab3b" stroke-width="1.8"/>
-<path d="M164,150V250M236,150V250M200,278V326" fill="none" stroke="#5ee6ff" stroke-width="1.5"/>
-<path d="M182,154V250M218,154V250" fill="none" stroke="#5ee6ff" stroke-width="1" opacity=".75"/>
-<use href="#qfArmU"/>
-<use href="#qfArmF"/>
-<g transform="matrix(-1 0 0 1 400 0)"><use href="#qfArmU"/><use href="#qfArmF"/></g>
-<use href="#qfPaul"/>
-<use href="#qfPaul" transform="matrix(-1 0 0 1 400 0)"/>
-</g>
-<g id="prime-head" stroke-linejoin="round" stroke-linecap="round">
-<path d="M166,66L176,38H224L234,66V104L222,122H178L166,104Z" fill="url(#qfPlate)" stroke="#050d22" stroke-width="2.4"/>
-<path d="M196,39H204V70H196Z" fill="url(#qfGold)" stroke="#6b4a10" stroke-width="1.3"/>
-<rect x="170" y="72" width="60" height="28" rx="8" fill="#07142f" stroke="#5ee6ff" stroke-width="1.6"/>
-<path d="M188,106V118M200,106V120M212,106V118" fill="none" stroke="#050d22" stroke-width="1.6"/>
-<g id="prime-visor" filter="url(#qfGlowV)"><rect x="176" y="79" width="48" height="14" rx="7" fill="#f2f6ff" stroke="#5ee6ff" stroke-width="1.4"/><rect x="178" y="81" width="10" height="10" rx="5" fill="#3fd8ff"/></g>
-</g>
-<g id="prime-core"><circle cx="200" cy="202" r="19" fill="url(#qfCore)" stroke="#3fd8ff" stroke-width="3.5" filter="url(#qfGlowC)"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" fill="none" aria-hidden="true">
+  <g id="prime-body">
+    <rect x="118" y="430" width="58" height="140" rx="18" fill="#142848" stroke="#5ee6ff" stroke-width="5"/>
+    <rect x="224" y="430" width="58" height="140" rx="18" fill="#142848" stroke="#5ee6ff" stroke-width="5"/>
+    <rect x="46" y="214" width="44" height="168" rx="18" fill="#142848" stroke="#5ee6ff" stroke-width="5"/>
+    <rect x="310" y="214" width="44" height="168" rx="18" fill="#142848" stroke="#5ee6ff" stroke-width="5"/>
+    <rect x="100" y="186" width="200" height="250" rx="42" fill="#0e1c36" stroke="#5ee6ff" stroke-width="6"/>
+    <rect x="124" y="208" width="152" height="14" rx="7" fill="#ffc24b"/>
+    <rect x="124" y="360" width="152" height="10" rx="5" fill="#ffc24b"/>
+  </g>
+  <g id="prime-core">
+    <circle cx="200" cy="300" r="34" fill="#3fd8ff" opacity="0.45"/>
+    <circle cx="200" cy="300" r="18" fill="#5ee6ff"/>
+    <circle cx="200" cy="300" r="7" fill="#f2f6ff"/>
+  </g>
+  <g id="prime-head">
+    <rect x="124" y="46" width="152" height="124" rx="46" fill="#142848" stroke="#5ee6ff" stroke-width="6"/>
+    <rect x="156" y="36" width="88" height="18" rx="8" fill="#ffc24b"/>
+    <g id="prime-visor">
+      <rect x="148" y="96" width="104" height="26" rx="8" fill="#f2f6ff"/>
+      <rect x="154" y="100" width="22" height="18" rx="4" fill="#3fd8ff"/>
+    </g>
+  </g>
 </svg>
