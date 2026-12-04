@@ -261,6 +261,14 @@ function useRobot3D(robot, frame, reduce, alt, name) {
   const buttonRef = useRef(null);
   const canvasRef = useRef(null);
   const ignoreShowPhotoUntil = useRef(0);
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 1100px)');
+    const apply = () => setNarrow(query.matches);
+    apply();
+    query.addEventListener('change', apply);
+    return () => query.removeEventListener('change', apply);
+  }, []);
   useEffect(() => {
     if (robotAuto3D(reduce)) setWant3D(true);
     else setOffer(robotWebGL2());
@@ -360,13 +368,14 @@ function useRobot3D(robot, frame, reduce, alt, name) {
           type="button"
           ref={buttonRef}
           className="btn btn-agent"
+          aria-labelledby={narrow && !failed ? `view-3d-${robot}` : undefined}
           onClick={load}
         >
           {failed ? 'Try 3D again' : (
             <>
               <span className="view-3d-full">View {name} in 3D, about {size}</span>
-              <span className="view-3d-short">View 3D</span>
-              <span className="sr-only view-3d-extra">: {name}, about {size}</span>
+              <span className="view-3d-short" aria-hidden="true">View 3D</span>
+              <span className="sr-only view-3d-extra" id={`view-3d-${robot}`}>View 3D: {name}, about {size}</span>
             </>
           )}
         </button>
