@@ -212,6 +212,28 @@ function robotAuto3D(reduce) {
 // Download size of each 3D model (model, textures and the shared viewer code), shown on slow links.
 const ROBOT_3D_SIZE = {prime: '2 MB', nova: '1.8 MB'};
 
+function abortError() {
+  return new DOMException('Aborted', 'AbortError');
+}
+
+// Cancel has to stop the viewer chunk (~575 kB in production) as well as the model.
+// fetch() honors the signal. The dynamic import then reads the same URL from cache when the
+// addresses match, and is skipped entirely when the fetch was aborted.
+async function importViewer(signal) {
+  if (signal.aborted) throw abortError();
+  // Same address as import('./robot-viewer.js'). The name is decoded so Vite does not
+  // also emit that module as a second static asset.
+  const href = new URL(atob('cm9ib3Qtdmlld2VyLmpz'), import.meta.url).href;
+  try {
+    const response = await fetch(href, {signal});
+    if (response.ok) await response.arrayBuffer();
+  } catch (error) {
+    if (signal.aborted || error?.name === 'AbortError') throw abortError();
+  }
+  if (signal.aborted) throw abortError();
+  return import('./robot-viewer.js');
+}
+
 function useRobot3D(robot, frame, reduce, alt, name) {
   const [want3D, setWant3D] = useState(false); // load the 3D viewer
   const [attempt, setAttempt] = useState(0); // bumps on retry so the loader runs again
@@ -237,9 +259,12 @@ function useRobot3D(robot, frame, reduce, alt, name) {
     const observer = new IntersectionObserver((entries) => {
       if (stop || !entries.some((entry) => entry.isIntersecting)) return;
       observer.disconnect();
-      import('./robot-viewer.js')
+      const controller = new AbortController();
+      dispose = () => controller.abort();
+      importViewer(controller.signal)
         .then(({mountRobotViewer}) => (stop ? null : mountRobotViewer(node, robot, {
           alt,
+          signal: controller.signal,
           still: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
           onReady: (canvas) => {
             if (stop) return;
@@ -249,8 +274,8 @@ function useRobot3D(robot, frame, reduce, alt, name) {
           onFail: fail,
           onLost: lost,
         })))
-        .then((fn) => { if (fn) { dispose = fn; if (stop) fn(); } })
-        .catch(fail);
+        .then((fn) => { if (fn) { dispose = () => { controller.abort(); fn(); }; if (stop) dispose(); } })
+        .catch((error) => { if (!stop && error?.name !== 'AbortError') fail(); });
     }, {rootMargin: '160px'});
     observer.observe(node);
     return () => {
@@ -277,22 +302,37 @@ function useRobot3D(robot, frame, reduce, alt, name) {
     setLive(false);
     setWant3D(false);
   };
+  const cancelLoad = () => {
+    focusButton.current = true;
+    setAsked(false);
+    setWant3D(false);
+  };
   const size = robotSlowLink() ? ` (${ROBOT_3D_SIZE[robot]})` : '';
   let button = null;
   if (live && asked) {
     button = <div className="view-3d"><button type="button" className="btn btn-agent" onClick={showPhoto}>Show photo</button></div>;
-  } else if (offer && (!want3D || loading)) {
+  } else if (loading) {
+    button = (
+      <div className="view-3d">
+        <button type="button" className="btn btn-agent" onClick={cancelLoad} aria-label="Cancel loading 3D">Cancel</button>
+      </div>
+    );
+  } else if (offer && !want3D) {
     button = (
       <div className="view-3d">
         <button
           type="button"
           ref={buttonRef}
           className="btn btn-agent"
-          aria-disabled={loading ? 'true' : undefined}
-          aria-busy={loading ? 'true' : undefined}
+          aria-label={failed ? `Try ${name} in 3D again` : `View ${name} in 3D${size}`}
           onClick={load}
         >
-          {loading ? 'Loading 3D…' : failed ? 'Try 3D again' : `View ${name} in 3D${size}`}
+          {failed ? 'Try 3D again' : (
+            <>
+              <span className="view-3d-full">View {name} in 3D{size}</span>
+              <span className="view-3d-short">View 3D{size}</span>
+            </>
+          )}
         </button>
         {failed && !loading ? <p className="view-3d-note" role="status">3D did not load. The photo stays.</p> : null}
       </div>
@@ -370,9 +410,8 @@ function RobotBay() {
               <div className="vera-figure" role="img" aria-label="VERA, shown as a light-blue ring with a small lens">
                 <svg className="vera-mark" viewBox="0 0 110 224" aria-hidden="true">
                   <g className="vera-stand">
-                    <ellipse cx="55" cy="217" rx="36" ry="6" fill="none" stroke="rgb(143, 211, 255)" strokeWidth="1.75" />
-                    <rect x="37" y="96" width="36" height="118" rx="18" fill="rgb(143, 211, 255)" opacity="0.2" />
-                    <rect x="47" y="90" width="16" height="124" rx="8" fill="rgb(143, 211, 255)" />
+                    <rect x="37" y="96" width="36" height="128" rx="18" fill="rgb(143, 211, 255)" opacity="0.2" />
+                    <rect x="47" y="90" width="16" height="134" rx="8" fill="rgb(143, 211, 255)" />
                   </g>
                   <g transform="translate(55 50) scale(3.4286)">
                     <g className="vera-spin">

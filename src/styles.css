@@ -134,13 +134,20 @@ h1, .professional h1 { font: 700 42px/1.04 var(--font-display); letter-spacing: 
 .prime-card img { position: absolute; left: 50%; bottom: calc(var(--fig-h) * -0.050505); height: calc(var(--fig-h) * 1.149270); width: auto; max-width: none; transform: translateX(-50%); }
 .robot-canvas { position: absolute; top: 0; left: 0; z-index: 2; display: block; width: 100%; height: calc(100% + 16px); touch-action: pan-y pinch-zoom; cursor: grab; outline: none; }
 .robot-canvas:active { cursor: grabbing; }
-.robot-canvas:focus-visible { box-shadow: 0 0 0 3px #ffc24b; border-radius: 12px; }
+.robot-canvas:focus-visible { outline: 3px solid #ffc24b; outline-offset: -6px; border-radius: 12px; }
 .prime-card.is-live img, .bay-stage.is-live .bay-poster { visibility: hidden; }
 /* The 3D view is framed like the stills (robot-viewer.js fit()): body --fig-h tall, front of the feet on the stage bottom just above the gold ring. */
 /* The canvas runs 16px below the stage, over the gold ring, so turned feet are drawn on the ring instead of being cut off. */
 .prime-card.is-live, .bay-stage.is-live { overflow: visible; }
 .view-3d { position: absolute; z-index: 3; top: 8px; right: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: calc(100% - 16px); }
 .pedestal .view-3d .btn { margin: 0; align-self: auto; min-height: 44px; padding: 10px 14px; font-size: 14px; }
+.view-3d-short { display: none; }
+@media (max-width: 699px) {
+  .view-3d { top: 8px; right: 8px; max-width: 42%; }
+  .view-3d-full { display: none; }
+  .view-3d-short { display: inline; }
+  .view-3d-note { max-width: 100%; }
+}
 .pedestal .view-3d .btn[aria-disabled="true"] { cursor: progress; opacity: 0.8; }
 .view-3d-note { margin: 0; padding: 6px 10px; border-radius: 8px; background: #0b1426; color: #e3e9f5; font-size: 14px; line-height: 1.4; text-align: right; }
 .vera-figure { position: absolute; z-index: 1; left: 50%; bottom: 14px; width: calc(var(--fig-h) * 110 / 224); height: var(--fig-h); margin: 0; transform: translateX(-50%); }
