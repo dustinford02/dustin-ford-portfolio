@@ -43,7 +43,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scroll-padding-top: 126px; }
 body { margin: 0; background: var(--pro-bg); color: var(--pro-text); font: 400 16px/1.55 var(--font-body); }
 img { display: block; max-width: 100%; }
 p, h1, h2, h3 { margin: 0; }
@@ -122,7 +122,7 @@ h1, .professional h1 { font: 700 42px/1.04 var(--font-display); letter-spacing: 
 .agent { display: flex; flex-direction: column; background: var(--lab-panel); border: 1px solid var(--lab-line); border-radius: 20px; overflow: hidden; transition: transform 160ms var(--ease), border-color 160ms var(--ease); }
 .agent.is-feat { border: 1.5px solid var(--sig); }
 .stage { position: relative; height: 300px; background: transparent; }
-.robot-bay { --fig-h: 392px; display: grid; grid-template-columns: 1fr; gap: 28px; margin-top: 32px; padding: 8px 0 28px; border-radius: 20px; background: radial-gradient(ellipse 80% 42% at 50% 92%, rgba(120, 170, 230, 0.18), transparent 68%), #0B1426; }
+.robot-bay { --fig-h: 392px; display: grid; grid-template-columns: 1fr; gap: 28px; margin-top: 32px; padding: 8px 0 28px; border-radius: 20px; scroll-margin-top: 126px; background: radial-gradient(ellipse 80% 42% at 50% 92%, rgba(120, 170, 230, 0.18), transparent 68%), #0B1426; }
 .pedestal { display: flex; flex-direction: column; align-items: stretch; gap: 10px; min-width: 0; box-sizing: border-box; padding: 24px; }
 .pedestal-nova { --sig: var(--agent-nova); }
 .pedestal-prime { --sig: var(--agent-prime); }
@@ -139,7 +139,7 @@ h1, .professional h1 { font: 700 42px/1.04 var(--font-display); letter-spacing: 
 /* The 3D view is framed like the stills (robot-viewer.js fit()): body --fig-h tall, front of the feet on the stage bottom just above the gold ring. */
 /* The canvas runs 16px below the stage, over the gold ring, so turned feet are drawn on the ring instead of being cut off. */
 .prime-card.is-live, .bay-stage.is-live { overflow: visible; }
-.view-3d { position: absolute; z-index: 3; top: -16px; right: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: calc(100% - 16px); }
+.view-3d { position: absolute; z-index: 3; top: -22px; right: 8px; display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: flex-end; align-items: flex-start; gap: 6px; max-width: calc(100% - 16px); scroll-margin-top: 126px; }
 .pedestal .view-3d .btn { margin: 0; align-self: auto; min-height: 44px; padding: 10px 14px; font-size: 14px; }
 .view-3d-short, .view-3d-extra { display: none; }
 @media (max-width: 1100px) {
