@@ -122,7 +122,7 @@ h1, .professional h1 { font: 700 42px/1.04 var(--font-display); letter-spacing: 
 .agent { display: flex; flex-direction: column; background: var(--lab-panel); border: 1px solid var(--lab-line); border-radius: 20px; overflow: hidden; transition: transform 160ms var(--ease), border-color 160ms var(--ease); }
 .agent.is-feat { border: 1.5px solid var(--sig); }
 .stage { position: relative; height: 300px; background: transparent; }
-.robot-bay { --fig-h: 392px; --vera-size: calc(var(--fig-h) * 0.3); display: grid; grid-template-columns: 1fr; gap: 28px; margin-top: 32px; padding: 8px 0 28px; border-radius: 20px; background: radial-gradient(ellipse 80% 42% at 50% 92%, rgba(120, 170, 230, 0.18), transparent 68%), #0B1426; }
+.robot-bay { --fig-h: 392px; display: grid; grid-template-columns: 1fr; gap: 28px; margin-top: 32px; padding: 8px 0 28px; border-radius: 20px; background: radial-gradient(ellipse 80% 42% at 50% 92%, rgba(120, 170, 230, 0.18), transparent 68%), #0B1426; }
 .pedestal { display: flex; flex-direction: column; align-items: stretch; gap: 10px; min-width: 0; box-sizing: border-box; padding: 24px; }
 .pedestal-nova { --sig: var(--agent-nova); }
 .pedestal-prime { --sig: var(--agent-prime); }
@@ -134,11 +134,13 @@ h1, .professional h1 { font: 700 42px/1.04 var(--font-display); letter-spacing: 
 .bay-stage model-viewer { position: absolute; inset: 0; width: 100%; height: 100%; background: transparent; --poster-color: transparent; --progress-bar-height: 0px; --progress-bar-color: transparent; }
 .bay-stage.is-loaded .bay-poster { visibility: hidden; }
 .prime-card img { position: absolute; left: 50%; bottom: calc(var(--fig-h) * -0.050505); height: calc(var(--fig-h) * 1.149270); width: auto; max-width: none; transform: translateX(-50%); }
-.vera-figure { position: absolute; z-index: 1; left: 50%; bottom: calc(16px + var(--fig-h) * 0.776094 - var(--vera-size) / 2); width: var(--vera-size); height: var(--vera-size); margin: 0; transform: translateX(-50%); }
+.vera-figure { position: absolute; z-index: 1; left: 50%; bottom: 14px; width: calc(var(--fig-h) * 110 / 224); height: var(--fig-h); margin: 0; transform: translateX(-50%); }
 .vera-mark { display: block; width: 100%; height: 100%; overflow: visible; }
+.vera-stand { opacity: 0.82; }
 .vera-spin { transform-box: fill-box; transform-origin: center; }
 .vera-stroke { stroke-opacity: 0.8; }
 .pedestal-vera.is-on .vera-stroke { stroke-opacity: 1; }
+.pedestal-vera.is-on .vera-stand { opacity: 1; }
 .agent-name { margin: 0; }
 .agent-name button { color: inherit; cursor: pointer; text-align: left; }
 .name-card { margin: 0; color: #e3e9f5; font-size: 15px; font-weight: 500; line-height: 1.5; }

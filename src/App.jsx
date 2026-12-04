@@ -264,10 +264,19 @@ function RobotBay() {
             {item.id === 'prime' ? <PrimeCard reduce={reduce} /> : null}
             {item.id === 'vera' ? (
               <div className="vera-figure" role="img" aria-label="VERA, shown as a light-blue ring with a small lens">
-                <svg className="vera-mark" viewBox="0 0 28 28" aria-hidden="true">
-                  <g className="vera-spin">
-                    <circle className="vera-stroke" cx="14" cy="14" r="12.5" fill="none" stroke="rgb(143, 211, 255)" strokeWidth="3" />
-                    <circle cx="9.5" cy="14" r="4.5" fill="#d6f0ff" />
+                <svg className="vera-mark" viewBox="0 0 110 224" aria-hidden="true">
+                  <g className="vera-stand">
+                    <ellipse cx="55" cy="217" rx="36" ry="6" fill="none" stroke="rgb(143, 211, 255)" strokeWidth="1.75" />
+                    <rect x="37" y="96" width="36" height="118" rx="18" fill="rgb(143, 211, 255)" opacity="0.2" />
+                    <rect x="47" y="90" width="16" height="124" rx="8" fill="rgb(143, 211, 255)" />
+                  </g>
+                  <g transform="translate(55 50) scale(3.4286)">
+                    <g className="vera-spin">
+                      <g transform="translate(-14 -14)">
+                        <circle className="vera-stroke" cx="14" cy="14" r="12.5" fill="none" stroke="rgb(143, 211, 255)" strokeWidth="3" />
+                        <circle cx="9.5" cy="14" r="4.5" fill="#d6f0ff" />
+                      </g>
+                    </g>
                   </g>
                 </svg>
               </div>
