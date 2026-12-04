@@ -1,6 +1,6 @@
 const DECODER = '/vendor/meshopt_decoder.js';
 const MODEL = '/media/robots/nova-meshy-web.glb';
-const POSTER = '/media/robots/nova-front.png';
+const POSTER = '/media/robots/nova-poster-front.webp';
 const ALT = 'NOVA from the front, a blue-gray metal humanoid with a dark visor and silver joints.';
 
 export async function mountNovaViewer(host) {
@@ -28,7 +28,10 @@ export async function mountNovaViewer(host) {
   viewer.setAttribute('ar-modes', 'webxr scene-viewer quick-look');
   viewer.addEventListener('load', () => {
     host.classList.add('is-loaded');
-    viewer.updateFraming?.();
+    const center = viewer.getBoundingBoxCenter?.();
+    const size = viewer.getDimensions?.();
+    if (center && size) viewer.cameraTarget = `auto ${center.y + size.y * 0.12}m auto`;
+    viewer.jumpCameraToGoal?.();
   });
   host.appendChild(viewer);
 }

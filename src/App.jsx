@@ -180,7 +180,6 @@ function Professional() {
 }
 
 const NOVA_FRONT_ALT = 'NOVA from the front, a blue-gray metal humanoid with a dark visor and silver joints.';
-const NOVA_BACK_ALT = 'NOVA from the back, a blue-gray metal humanoid with a silver head and silver joints.';
 const PRIME_ALT = 'Quest Prime, a navy blue armored figure with gold trim, a white visor, white hands, and a round chest light, standing in a three-quarter view.';
 
 function NovaStage({reduce}) {
@@ -205,17 +204,9 @@ function NovaStage({reduce}) {
       observer.disconnect();
     };
   }, [reduce]);
-  if (reduce) {
-    return (
-      <div className="poster-pair">
-        <img src="/media/robots/nova-front.png" width="1024" height="1024" alt={NOVA_FRONT_ALT} />
-        <img src="/media/robots/nova-back.png" width="1024" height="1024" alt={NOVA_BACK_ALT} />
-      </div>
-    );
-  }
   return (
     <div className="bay-stage" ref={host}>
-      <img className="bay-poster" src="/media/robots/nova-front.png" width="1024" height="1024" alt={NOVA_FRONT_ALT} />
+      <img className="bay-poster" src="/media/robots/nova-poster-front.webp" width="443" height="1024" alt={NOVA_FRONT_ALT} />
     </div>
   );
 }
@@ -230,7 +221,7 @@ function PrimeCard({reduce}) {
       const rect = node.getBoundingClientRect();
       const x = (event.clientX - rect.left) / rect.width - 0.5;
       const y = (event.clientY - rect.top) / rect.height - 0.5;
-      img.style.transform = `translate(${(x * 10).toFixed(1)}px, ${(y * 8).toFixed(1)}px)`;
+      img.style.transform = `translateX(calc(-50% + ${(x * 8).toFixed(1)}px)) translateY(${(y * 6).toFixed(1)}px)`;
     };
     const leave = () => {
       img.style.transform = '';
@@ -261,7 +252,7 @@ function RobotBay() {
   }, []);
   const pedestals = [
     {id: 'nova', name: 'NOVA', line: 'Demo · Scripted on web'},
-    {id: 'prime', name: 'Quest Prime', line: 'Quest Prime, in progress'},
+    {id: 'prime', name: 'Quest Prime', line: 'In progress'},
     {id: 'vera', name: 'VERA', line: 'Demo · Scripted on web'},
   ];
   return (
@@ -271,7 +262,16 @@ function RobotBay() {
           <div className="stage">
             {item.id === 'nova' ? <NovaStage reduce={reduce} /> : null}
             {item.id === 'prime' ? <PrimeCard reduce={reduce} /> : null}
-            {item.id === 'vera' ? <p className="vera-slot">VERA, coming soon</p> : null}
+            {item.id === 'vera' ? (
+              <div className="vera-figure" role="img" aria-label="VERA, shown as a light-blue ring with a small lens">
+                <svg className="vera-mark" viewBox="0 0 28 28" aria-hidden="true">
+                  <g className="vera-spin">
+                    <circle className="vera-stroke" cx="14" cy="14" r="12.5" fill="none" stroke="rgb(143, 211, 255)" strokeWidth="3" />
+                    <circle cx="9.5" cy="14" r="4.5" fill="#d6f0ff" />
+                  </g>
+                </svg>
+              </div>
+            ) : null}
             <span className="floor-ring" aria-hidden="true" />
           </div>
           <h3 className="agent-name">
