@@ -209,29 +209,30 @@ function robotAuto3D(reduce) {
   return robotWebGL2();
 }
 
-// Download size of each 3D model (model, textures and the shared viewer code), shown on slow links.
-const ROBOT_3D_SIZE = {prime: '2 MB', nova: '1.8 MB'};
+// Cold download, rounded up: that robot's files plus the shared viewer chunk (574,667 bytes).
+// Measured 2026-12-04 from the built files. NOVA 2,178,520 bytes. Prime 2,539,403 bytes.
+const ROBOT_3D_SIZE = {prime: '2.6 MB', nova: '2.2 MB'};
 
 function abortError() {
   return new DOMException('Aborted', 'AbortError');
 }
 
-// Cancel has to stop the viewer chunk (~575 kB in production) as well as the model.
-// fetch() honors the signal. The dynamic import then reads the same URL from cache when the
-// addresses match, and is skipped entirely when the fetch was aborted.
-async function importViewer(signal) {
-  if (signal.aborted) throw abortError();
-  // Same address as import('./robot-viewer.js'). The name is decoded so Vite does not
-  // also emit that module as a second static asset.
-  const href = new URL(atob('cm9ib3Qtdmlld2VyLmpz'), import.meta.url).href;
-  try {
-    const response = await fetch(href, {signal});
-    if (response.ok) await response.arrayBuffer();
-  } catch (error) {
-    if (signal.aborted || error?.name === 'AbortError') throw abortError();
-  }
-  if (signal.aborted) throw abortError();
-  return import('./robot-viewer.js');
+// The viewer chunk keeps Vite's content hash. import() has no AbortSignal; cancel rejects this
+// promise before the module is used, and the model fetch inside the viewer is aborted.
+function importViewer(signal) {
+  if (signal.aborted) return Promise.reject(abortError());
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(abortError());
+    signal.addEventListener('abort', onAbort, {once: true});
+    import('./robot-viewer.js').then((mod) => {
+      signal.removeEventListener('abort', onAbort);
+      if (signal.aborted) reject(abortError());
+      else resolve(mod);
+    }, (error) => {
+      signal.removeEventListener('abort', onAbort);
+      reject(error);
+    });
+  });
 }
 
 function useRobot3D(robot, frame, reduce, alt, name) {
@@ -244,6 +245,8 @@ function useRobot3D(robot, frame, reduce, alt, name) {
   const focusOnReady = useRef(false);
   const focusButton = useRef(false);
   const buttonRef = useRef(null);
+  const canvasRef = useRef(null);
+  const ignoreShowPhotoUntil = useRef(0);
   useEffect(() => {
     if (robotAuto3D(reduce)) setWant3D(true);
     else setOffer(robotWebGL2());
@@ -268,6 +271,8 @@ function useRobot3D(robot, frame, reduce, alt, name) {
           still: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
           onReady: (canvas) => {
             if (stop) return;
+            canvasRef.current = canvas;
+            ignoreShowPhotoUntil.current = performance.now() + 400;
             setLive(true);
             if (focusOnReady.current) { focusOnReady.current = false; canvas.focus({preventScroll: true}); }
           },
@@ -298,23 +303,32 @@ function useRobot3D(robot, frame, reduce, alt, name) {
     setAttempt((n) => n + 1);
   };
   const showPhoto = () => {
+    if (performance.now() < ignoreShowPhotoUntil.current) return;
     focusButton.current = true;
+    canvasRef.current = null;
     setLive(false);
     setWant3D(false);
   };
+  const resetTurn = () => canvasRef.current?.robotReset?.();
   const cancelLoad = () => {
     focusButton.current = true;
     setAsked(false);
     setWant3D(false);
   };
-  const size = robotSlowLink() ? ` (${ROBOT_3D_SIZE[robot]})` : '';
+  const size = ROBOT_3D_SIZE[robot];
   let button = null;
-  if (live && asked) {
-    button = <div className="view-3d"><button type="button" className="btn btn-agent" onClick={showPhoto}>Show photo</button></div>;
-  } else if (loading) {
+  if (live && (asked || reduce)) {
     button = (
       <div className="view-3d">
-        <button type="button" className="btn btn-agent" onClick={cancelLoad} aria-label="Cancel loading 3D">Cancel</button>
+        {asked ? <button type="button" className="btn btn-agent" onClick={showPhoto}>Show photo</button> : null}
+        {reduce ? <button type="button" className="btn btn-agent" onClick={resetTurn}>Reset</button> : null}
+      </div>
+    );
+  } else if (loading) {
+    button = (
+      <div className="view-3d" role="status" aria-live="polite">
+        <span className="sr-only">Loading the 3D view.</span>
+        <button type="button" className="btn btn-agent" onClick={cancelLoad}>Cancel</button>
       </div>
     );
   } else if (offer && !want3D) {
@@ -324,13 +338,13 @@ function useRobot3D(robot, frame, reduce, alt, name) {
           type="button"
           ref={buttonRef}
           className="btn btn-agent"
-          aria-label={failed ? `Try ${name} in 3D again` : `View ${name} in 3D${size}`}
           onClick={load}
         >
           {failed ? 'Try 3D again' : (
             <>
-              <span className="view-3d-full">View {name} in 3D{size}</span>
-              <span className="view-3d-short">View 3D{size}</span>
+              <span className="view-3d-full">View {name} in 3D, about {size}</span>
+              <span className="view-3d-short">View 3D</span>
+              <span className="sr-only view-3d-extra">: {name}, about {size}</span>
             </>
           )}
         </button>
@@ -407,7 +421,7 @@ function RobotBay() {
             {item.id === 'nova' ? <NovaStage reduce={reduce} /> : null}
             {item.id === 'prime' ? <PrimeCard reduce={reduce} /> : null}
             {item.id === 'vera' ? (
-              <div className="vera-figure" role="img" aria-label="VERA, shown as a light-blue ring with a small lens">
+              <div className="vera-figure" role="img" aria-label="VERA, shown as a light-blue ring with a small lens, on a light-blue stand">
                 <svg className="vera-mark" viewBox="0 0 110 224" aria-hidden="true">
                   <g className="vera-stand">
                     <rect x="37" y="96" width="36" height="128" rx="18" fill="rgb(143, 211, 255)" opacity="0.2" />

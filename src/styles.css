@@ -141,11 +141,12 @@ h1, .professional h1 { font: 700 42px/1.04 var(--font-display); letter-spacing: 
 .prime-card.is-live, .bay-stage.is-live { overflow: visible; }
 .view-3d { position: absolute; z-index: 3; top: 8px; right: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: calc(100% - 16px); }
 .pedestal .view-3d .btn { margin: 0; align-self: auto; min-height: 44px; padding: 10px 14px; font-size: 14px; }
-.view-3d-short { display: none; }
+.view-3d-short, .view-3d-extra { display: none; }
 @media (max-width: 699px) {
   .view-3d { top: 8px; right: 8px; max-width: 42%; }
   .view-3d-full { display: none; }
   .view-3d-short { display: inline; }
+  .view-3d-extra { display: inline; }
   .view-3d-note { max-width: 100%; }
 }
 .pedestal .view-3d .btn[aria-disabled="true"] { cursor: progress; opacity: 0.8; }
