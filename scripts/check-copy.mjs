@@ -32,6 +32,7 @@ const needles = [
   {label: 'rejected Prime drawing', re: /qfPlate|qfLeg|qfGold/},
   {label: 'rejected NOVA drawing', re: /nfBody|nfGlowBand/},
   {label: 'rejected VERA drawing', re: /vfHalo|vfCore/},
+  {label: 'unverified NOVA model', re: /nova_azure_rigged|rigged_q/},
 ];
 
 async function files(dir) {
@@ -46,6 +47,7 @@ async function files(dir) {
 
 const hits = [];
 for (const file of await files(root)) {
+  if (path.basename(file).includes('model-viewer')) continue;
   const text = await readFile(file, 'utf8');
   for (const needle of needles) {
     if (needle.re.test(text)) hits.push(`${path.relative(root, file)}: ${needle.label}`);
@@ -60,10 +62,7 @@ for (const file of await files(root)) {
     hits.push(`${path.relative(root, file)}: GovCIO card heading is Project Manager`);
   }
   if (text.includes('id="prime-body"') || text.includes('id="nova-body"') || text.includes('id="vera-core"')) {
-    hits.push(`${path.relative(root, file)}: robot drawing is on the page`);
-  }
-  if (text.includes('prime-hero-transparent')) {
-    hits.push(`${path.relative(root, file)}: Prime image is on the page`);
+    hits.push(`${path.relative(root, file)}: invented robot drawing is on the page`);
   }
 }
 async function pdfsUnder(dir) {

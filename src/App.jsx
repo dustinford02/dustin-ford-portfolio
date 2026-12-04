@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 
 const LINKEDIN = 'https://www.linkedin.com/in/dustin-s-ford/';
 const STARC = 'https://dustinford02.github.io/starc-secplus/';
@@ -179,6 +179,116 @@ function Professional() {
   );
 }
 
+const NOVA_FRONT_ALT = 'NOVA from the front, a blue-gray metal humanoid with a dark visor and silver joints.';
+const NOVA_BACK_ALT = 'NOVA from the back, a blue-gray metal humanoid with a silver head and silver joints.';
+const PRIME_ALT = 'Quest Prime, a navy blue armored figure with gold trim, a white visor, white hands, and a round chest light, standing in a three-quarter view.';
+
+function NovaStage({reduce}) {
+  const host = useRef(null);
+  useEffect(() => {
+    const node = host.current;
+    if (!node) return undefined;
+    const canvas = document.createElement('canvas');
+    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+    if (reduce || !gl) return undefined;
+    let stop = false;
+    const observer = new IntersectionObserver((entries) => {
+      if (stop || !entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      import('./nova-viewer.js').then(({mountNovaViewer}) => {
+        if (!stop) mountNovaViewer(node);
+      });
+    }, {rootMargin: '160px'});
+    observer.observe(node);
+    return () => {
+      stop = true;
+      observer.disconnect();
+    };
+  }, [reduce]);
+  if (reduce) {
+    return (
+      <div className="poster-pair">
+        <img src="/media/robots/nova-front.png" width="1024" height="1024" alt={NOVA_FRONT_ALT} />
+        <img src="/media/robots/nova-back.png" width="1024" height="1024" alt={NOVA_BACK_ALT} />
+      </div>
+    );
+  }
+  return (
+    <div className="bay-stage" ref={host}>
+      <img className="bay-poster" src="/media/robots/nova-front.png" width="1024" height="1024" alt={NOVA_FRONT_ALT} />
+    </div>
+  );
+}
+
+function PrimeCard({reduce}) {
+  const frame = useRef(null);
+  useEffect(() => {
+    const node = frame.current;
+    if (!node || reduce || !window.matchMedia('(pointer: fine)').matches) return undefined;
+    const img = node.querySelector('img');
+    const move = (event) => {
+      const rect = node.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width - 0.5;
+      const y = (event.clientY - rect.top) / rect.height - 0.5;
+      img.style.transform = `translate(${(x * 10).toFixed(1)}px, ${(y * 8).toFixed(1)}px)`;
+    };
+    const leave = () => {
+      img.style.transform = '';
+    };
+    node.addEventListener('pointermove', move);
+    node.addEventListener('pointerleave', leave);
+    return () => {
+      node.removeEventListener('pointermove', move);
+      node.removeEventListener('pointerleave', leave);
+    };
+  }, [reduce]);
+  return (
+    <div className="prime-card" ref={frame}>
+      <img src="/media/prime-three-quarter.png" width="2048" height="2048" alt={PRIME_ALT} />
+    </div>
+  );
+}
+
+function RobotBay() {
+  const [focus, setFocus] = useState('nova');
+  const [reduce, setReduce] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const apply = () => setReduce(query.matches);
+    apply();
+    query.addEventListener('change', apply);
+    return () => query.removeEventListener('change', apply);
+  }, []);
+  const pedestals = [
+    {id: 'nova', name: 'NOVA', line: 'Demo · Scripted on web'},
+    {id: 'prime', name: 'Quest Prime', line: 'Quest Prime, in progress'},
+    {id: 'vera', name: 'VERA', line: 'Demo · Scripted on web'},
+  ];
+  return (
+    <div className={reduce ? 'robot-bay is-still' : `robot-bay is-${focus}`} id="robot-bay">
+      {pedestals.map((item) => (
+        <article key={item.id} className={focus === item.id ? `pedestal pedestal-${item.id} is-on` : `pedestal pedestal-${item.id}`}>
+          <div className="stage">
+            {item.id === 'nova' ? <NovaStage reduce={reduce} /> : null}
+            {item.id === 'prime' ? <PrimeCard reduce={reduce} /> : null}
+            {item.id === 'vera' ? <p className="vera-slot">VERA, coming soon</p> : null}
+            <span className="floor-ring" aria-hidden="true" />
+          </div>
+          <h3 className="agent-name">
+            <button type="button" aria-pressed={focus === item.id} onClick={() => setFocus(item.id)}>
+              {item.name}
+            </button>
+          </h3>
+          <p className="name-card">{item.line}</p>
+          {item.id === 'nova' ? <External className="btn btn-agent" href={STARC}>Meet NOVA <Arrow /></External> : null}
+          {item.id === 'prime' ? <button className="btn btn-unavailable" type="button" disabled>No public link yet</button> : null}
+          {item.id === 'vera' ? <External className="btn btn-agent" href={STARC}>Meet VERA <Arrow /></External> : null}
+        </article>
+      ))}
+    </div>
+  );
+}
+
 function Lab() {
   return (
     <section id="lab" className="lab" role="tabpanel" aria-labelledby="tab-lab" tabIndex={-1}>
@@ -189,35 +299,7 @@ function Lab() {
         <p className="kicker">02 · Innovation Lab · Robots and agents</p>
         <h2 id="robots">Personal builds, shown as they really are.</h2>
         <p className="lede">Independent research and prototypes, kept separate from professional work. Each card states what runs today.</p>
-        <div className="agents">
-          <article className="agent is-feat" style={{'--sig': 'var(--agent-prime)'}}>
-            <div className="stage" aria-hidden="true" />
-            <div className="agent-body">
-              <Chip kind="prototype" tone="lab" word="In progress" pulse />
-              <h3 className="agent-name">Quest Prime</h3>
-              <p>A VR and AI assistant I am building for Meta Quest.</p>
-              <button className="btn btn-unavailable" type="button" disabled>No public link yet</button>
-            </div>
-          </article>
-          <article className="agent" style={{'--sig': 'var(--agent-nova)'}}>
-            <div className="stage" aria-hidden="true" />
-            <div className="agent-body">
-              <Chip kind="demo" tone="lab" suffix="Scripted on web" pulse />
-              <h3 className="agent-name">NOVA</h3>
-              <p>The web version plays pre-written lines, not live AI.</p>
-              <External className="btn btn-agent" href={STARC}>Meet NOVA <Arrow /></External>
-            </div>
-          </article>
-          <article className="agent" style={{'--sig': 'var(--agent-vera)'}}>
-            <div className="stage" aria-hidden="true" />
-            <div className="agent-body">
-              <Chip kind="demo" tone="lab" suffix="Scripted on web" pulse />
-              <h3 className="agent-name">VERA</h3>
-              <p>“I am VERA. I give short hints and bring back what you miss.” The web version plays pre-written lines, not live AI.</p>
-              <External className="btn btn-agent" href={STARC}>Meet VERA <Arrow /></External>
-            </div>
-          </article>
-        </div>
+        <RobotBay />
         <div className="projects" id="personal-projects">
           <article className="proj">
             <img src="/media/servicenow-lab-demo_1200x750.webp" width="1200" height="750" alt="ServiceNow laboratory access-control simulator, with a list of safety issues and an evaluation trace." loading="lazy" />
