@@ -15,5 +15,23 @@ export default defineConfig({
       clientFiles: ["./src/main.jsx"],
     },
   },
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      // Puts the built viewer filename into the main chunk so Cancel can fetch that exact URL.
+      // The string is not a static import, so Vite still emits one hashed viewer chunk.
+      name: "robot-viewer-chunk-url",
+      apply: "build",
+      generateBundle(_options, bundle) {
+        const viewer = Object.values(bundle).find((item) => item.type === "chunk" && item.name === "robot-viewer");
+        if (!viewer) return;
+        const file = viewer.fileName.split("/").pop();
+        for (const item of Object.values(bundle)) {
+          if (item.type === "chunk" && item.code?.includes("__ROBOT_VIEWER_CHUNK__")) {
+            item.code = item.code.replaceAll("__ROBOT_VIEWER_CHUNK__", file);
+          }
+        }
+      },
+    },
+  ],
 });

@@ -209,8 +209,45 @@ function robotAuto3D(reduce) {
   return robotWebGL2();
 }
 
-// Download size of each 3D model (model, textures and the shared viewer code), shown on slow links.
-const ROBOT_3D_SIZE = {prime: '2 MB', nova: '1.8 MB'};
+// Compressed transfer, rounded up so the label never understates the download.
+// JavaScript is gzipped. WebP and the .bin stay raw. The glTF is counted raw too: if the
+// edge does not gzip it, Prime is 2.10–2.12 MB. NOVA stays under 1.8 MB either way.
+const ROBOT_3D_SIZE = {prime: '2.2 MB', nova: '1.8 MB'};
+
+function abortError() {
+  return new DOMException('Aborted', 'AbortError');
+}
+
+// Production builds replace this with the hashed viewer filename. It is not a static import,
+// so Vite does not emit a second copy of the chunk. Dev keeps the placeholder and skips the prefetch.
+const VIEWER_CHUNK = '__ROBOT_VIEWER_CHUNK__';
+
+// Cancel aborts the production viewer-chunk fetch. import() then reads that response from cache
+// when the fetch finished. The module loader itself has no AbortSignal.
+function importViewer(signal) {
+  if (signal.aborted) return Promise.reject(abortError());
+  const prefetch = VIEWER_CHUNK.startsWith('robot-viewer-')
+    ? fetch(new URL(VIEWER_CHUNK, import.meta.url), {signal, credentials: 'same-origin'}).then(async (response) => {
+      if (!response.ok) throw new Error(`${response.status}`);
+      await response.arrayBuffer();
+    })
+    : Promise.resolve();
+  return prefetch.then(() => {
+    if (signal.aborted) throw abortError();
+    return new Promise((resolve, reject) => {
+      const onAbort = () => reject(abortError());
+      signal.addEventListener('abort', onAbort, {once: true});
+      import('./robot-viewer.js').then((mod) => {
+        signal.removeEventListener('abort', onAbort);
+        if (signal.aborted) reject(abortError());
+        else resolve(mod);
+      }, (error) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(error);
+      });
+    });
+  });
+}
 
 function useRobot3D(robot, frame, reduce, alt, name) {
   const [want3D, setWant3D] = useState(false); // load the 3D viewer
@@ -222,6 +259,16 @@ function useRobot3D(robot, frame, reduce, alt, name) {
   const focusOnReady = useRef(false);
   const focusButton = useRef(false);
   const buttonRef = useRef(null);
+  const canvasRef = useRef(null);
+  const ignoreShowPhotoUntil = useRef(0);
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 1100px)');
+    const apply = () => setNarrow(query.matches);
+    apply();
+    query.addEventListener('change', apply);
+    return () => query.removeEventListener('change', apply);
+  }, []);
   useEffect(() => {
     if (robotAuto3D(reduce)) setWant3D(true);
     else setOffer(robotWebGL2());
@@ -231,26 +278,39 @@ function useRobot3D(robot, frame, reduce, alt, name) {
     if (!node || !want3D) return undefined;
     let stop = false;
     let dispose = () => {};
-    const fail = () => { if (!stop) { setLive(false); setWant3D(false); setFailed(true); setOffer(robotWebGL2()); } };
+    const fail = () => {
+      if (!stop) {
+        focusButton.current = true;
+        setLive(false);
+        setWant3D(false);
+        setFailed(true);
+        setOffer(robotWebGL2());
+      }
+    };
     // The browser dropped the WebGL context: the viewer has already cleaned up. Show the still and offer 3D again.
     const lost = () => { if (!stop) { setLive(false); setWant3D(false); setOffer(true); } };
     const observer = new IntersectionObserver((entries) => {
       if (stop || !entries.some((entry) => entry.isIntersecting)) return;
       observer.disconnect();
-      import('./robot-viewer.js')
+      const controller = new AbortController();
+      dispose = () => controller.abort();
+      importViewer(controller.signal)
         .then(({mountRobotViewer}) => (stop ? null : mountRobotViewer(node, robot, {
           alt,
+          signal: controller.signal,
           still: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
           onReady: (canvas) => {
             if (stop) return;
+            canvasRef.current = canvas;
+            ignoreShowPhotoUntil.current = performance.now() + 400;
             setLive(true);
             if (focusOnReady.current) { focusOnReady.current = false; canvas.focus({preventScroll: true}); }
           },
           onFail: fail,
           onLost: lost,
         })))
-        .then((fn) => { if (fn) { dispose = fn; if (stop) fn(); } })
-        .catch(fail);
+        .then((fn) => { if (fn) { dispose = () => { controller.abort(); fn(); }; if (stop) dispose(); } })
+        .catch((error) => { if (!stop && error?.name !== 'AbortError') fail(); });
     }, {rootMargin: '160px'});
     observer.observe(node);
     return () => {
@@ -259,7 +319,7 @@ function useRobot3D(robot, frame, reduce, alt, name) {
       dispose();
     };
   }, [want3D, attempt]);
-  // After "Show photo", put focus back on the "View in 3D" button.
+  // After Show photo, Cancel, or a failed load, move focus to the button that is now on the still.
   useEffect(() => {
     if (focusButton.current && buttonRef.current) { focusButton.current = false; buttonRef.current.focus({preventScroll: true}); }
   });
@@ -273,26 +333,51 @@ function useRobot3D(robot, frame, reduce, alt, name) {
     setAttempt((n) => n + 1);
   };
   const showPhoto = () => {
+    if (performance.now() < ignoreShowPhotoUntil.current) return;
     focusButton.current = true;
+    canvasRef.current = null;
     setLive(false);
     setWant3D(false);
   };
-  const size = robotSlowLink() ? ` (${ROBOT_3D_SIZE[robot]})` : '';
+  const resetTurn = () => canvasRef.current?.robotReset?.();
+  const cancelLoad = () => {
+    focusButton.current = true;
+    setAsked(false);
+    setWant3D(false);
+  };
+  const size = ROBOT_3D_SIZE[robot];
   let button = null;
-  if (live && asked) {
-    button = <div className="view-3d"><button type="button" className="btn btn-agent" onClick={showPhoto}>Show photo</button></div>;
-  } else if (offer && (!want3D || loading)) {
+  if (live && (asked || reduce)) {
+    button = (
+      <div className="view-3d">
+        {asked ? <button type="button" className="btn btn-agent" onClick={showPhoto}>Show photo</button> : null}
+        {reduce ? <button type="button" className="btn btn-agent" onClick={resetTurn}>Reset</button> : null}
+      </div>
+    );
+  } else if (loading) {
+    button = (
+      <div className="view-3d" role="status" aria-live="polite">
+        <span className="sr-only">Loading the 3D view.</span>
+        <button type="button" className="btn btn-agent" onClick={cancelLoad}>Cancel</button>
+      </div>
+    );
+  } else if (offer && !want3D) {
     button = (
       <div className="view-3d">
         <button
           type="button"
           ref={buttonRef}
           className="btn btn-agent"
-          aria-disabled={loading ? 'true' : undefined}
-          aria-busy={loading ? 'true' : undefined}
+          aria-labelledby={narrow && !failed ? `view-3d-${robot}` : undefined}
           onClick={load}
         >
-          {loading ? 'Loading 3D…' : failed ? 'Try 3D again' : `View ${name} in 3D${size}`}
+          {failed ? 'Try 3D again' : (
+            <>
+              <span className="view-3d-full">View {name} in 3D, about {size}</span>
+              <span className="view-3d-short" aria-hidden="true">View 3D</span>
+              <span className="sr-only view-3d-extra" id={`view-3d-${robot}`}>View 3D: {name}, about {size}</span>
+            </>
+          )}
         </button>
         {failed && !loading ? <p className="view-3d-note" role="status">3D did not load. The photo stays.</p> : null}
       </div>
@@ -305,10 +390,12 @@ function NovaStage({reduce}) {
   const host = useRef(null);
   const {live, button} = useRobot3D('nova', host, reduce, NOVA_FRONT_ALT, 'NOVA');
   return (
-    <div className={live ? 'bay-stage is-live' : 'bay-stage'} ref={host}>
-      <img className="bay-poster" src="/media/robots/nova-poster-front.webp" width="443" height="1024" alt={live ? '' : NOVA_FRONT_ALT} />
+    <>
+      <div className={live ? 'bay-stage is-live' : 'bay-stage'} ref={host}>
+        <img className="bay-poster" src="/media/robots/nova-poster-front.webp" width="443" height="1024" alt={live ? '' : NOVA_FRONT_ALT} />
+      </div>
       {button}
-    </div>
+    </>
   );
 }
 
@@ -337,10 +424,12 @@ function PrimeCard({reduce}) {
     };
   }, [reduce, live]);
   return (
-    <div className={live ? 'prime-card is-live' : 'prime-card'} ref={frame}>
-      <img src="/media/prime-three-quarter.png" width="2048" height="2048" alt={live ? '' : PRIME_ALT} />
+    <>
+      <div className={live ? 'prime-card is-live' : 'prime-card'} ref={frame}>
+        <img src="/media/prime-three-quarter.png" width="2048" height="2048" alt={live ? '' : PRIME_ALT} />
+      </div>
       {button}
-    </div>
+    </>
   );
 }
 
@@ -367,7 +456,7 @@ function RobotBay() {
             {item.id === 'nova' ? <NovaStage reduce={reduce} /> : null}
             {item.id === 'prime' ? <PrimeCard reduce={reduce} /> : null}
             {item.id === 'vera' ? (
-              <div className="vera-figure" role="img" aria-label="VERA, shown as a light-blue ring with a small lens">
+              <div className="vera-figure" role="img" aria-label="VERA, shown as a light-blue ring with a small lens, on a light-blue stand">
                 <svg className="vera-mark" viewBox="0 0 110 224" aria-hidden="true">
                   <g className="vera-stand">
                     <ellipse cx="55" cy="217" rx="36" ry="6" fill="none" stroke="rgb(143, 211, 255)" strokeWidth="1.75" />
