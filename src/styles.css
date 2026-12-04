@@ -135,7 +135,9 @@ h1, .professional h1 { font: 700 42px/1.04 var(--font-display); letter-spacing: 
 .robot-canvas { position: absolute; top: 0; left: 0; z-index: 2; display: block; width: 100%; height: calc(100% + 16px); touch-action: pan-y pinch-zoom; cursor: grab; outline: none; }
 .robot-canvas:active { cursor: grabbing; }
 .robot-canvas:focus-visible { outline: 3px solid #ffc24b; outline-offset: -6px; border-radius: 12px; }
-.prime-card.is-live img, .bay-stage.is-live .bay-poster { visibility: hidden; }
+/* The still is only the fallback. Once 3D is up it is taken out of the layout, because a
+   visibility:hidden square Prime photo is wider than a phone and was scrolling the page sideways. */
+.prime-card.is-live img, .bay-stage.is-live .bay-poster { display: none; }
 /* The 3D view is framed like the stills (robot-viewer.js fit()): body --fig-h tall, front of the feet on the stage bottom just above the gold ring. */
 /* The canvas runs 16px below the stage, over the gold ring, so turned feet are drawn on the ring instead of being cut off. */
 .prime-card.is-live, .bay-stage.is-live { overflow: visible; }
