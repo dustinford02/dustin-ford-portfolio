@@ -1,15 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none" aria-hidden="true">
-  <g id="vera-outer-ring">
-    <circle cx="200" cy="200" r="148" fill="none" stroke="#8fd3ff" stroke-width="12"/>
-    <circle cx="200" cy="200" r="148" fill="none" stroke="#8fd3ff" stroke-width="6"/>
-  </g>
-  <g id="vera-inner-orbit">
-    <circle cx="200" cy="200" r="92" fill="none" stroke="#b8a6ff" stroke-width="4" stroke-dasharray="12 14"/>
-    <circle cx="200" cy="108" r="8" fill="#b8a6ff"/>
-    <circle cx="200" cy="292" r="8" fill="#b8a6ff"/>
-  </g>
-  <g id="vera-core">
-    <circle cx="200" cy="200" r="40" fill="#d6f0ff"/>
-    <circle cx="200" cy="200" r="16" fill="#f7fbff"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" aria-hidden="true">
+<defs>
+<radialGradient id="vfCore" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#d6f0ff"/><stop offset="1" stop-color="#a6d9f5"/></radialGradient>
+<radialGradient id="vfHalo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#d6f0ff" stop-opacity=".9"/><stop offset="1" stop-color="#8fd3ff" stop-opacity="0"/></radialGradient>
+<filter id="vfBlur" filterUnits="userSpaceOnUse" x="0" y="0" width="400" height="400"><feGaussianBlur stdDeviation="6"/></filter>
+</defs>
+<g id="vera-outer-ring" fill="none">
+<circle cx="200" cy="200" r="150" stroke="#8fd3ff" stroke-width="14" opacity=".45" filter="url(#vfBlur)"/>
+<circle cx="200" cy="200" r="150" stroke="#2f7fb4" stroke-width="12"/>
+<circle cx="200" cy="200" r="150" stroke="#8fd3ff" stroke-width="8"/>
+<circle cx="200" cy="200" r="150" stroke="#8fd3ff" stroke-width="4"/>
+</g>
+<g id="vera-inner-orbit" fill="none">
+<circle cx="200" cy="200" r="96" stroke="#6d58cf" stroke-width="4" stroke-dasharray="10 6.755"/>
+<circle cx="200" cy="200" r="96" stroke="#b8a6ff" stroke-width="2" stroke-dasharray="10 6.755"/>
+</g>
+<g id="vera-core">
+<circle cx="200" cy="200" r="58" fill="url(#vfHalo)"/>
+<circle cx="200" cy="200" r="34" fill="url(#vfCore)" stroke="#5aa8d8" stroke-width="2.5"/>
+</g>
 </svg>

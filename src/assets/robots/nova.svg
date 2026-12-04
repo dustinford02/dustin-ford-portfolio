@@ -1,24 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" fill="none" aria-hidden="true">
-  <g id="nova-body">
-    <rect x="146" y="408" width="40" height="150" rx="16" fill="#10283f" stroke="#3fc8ff" stroke-width="4"/>
-    <rect x="214" y="408" width="40" height="150" rx="16" fill="#10283f" stroke="#3fc8ff" stroke-width="4"/>
-    <rect x="70" y="210" width="32" height="146" rx="14" fill="#10283f" stroke="#3fc8ff" stroke-width="4"/>
-    <rect x="118" y="176" width="164" height="240" rx="48" fill="#0c2238" stroke="#3fc8ff" stroke-width="5"/>
-    <rect x="146" y="52" width="108" height="108" rx="40" fill="#10283f" stroke="#3fc8ff" stroke-width="5"/>
-    <rect x="168" y="28" width="64" height="30" rx="12" fill="#3fc8ff"/>
-  </g>
-  <g id="nova-lightband">
-    <rect x="158" y="98" width="84" height="16" rx="8" fill="#ffb54a"/>
-  </g>
-  <g id="nova-arm-r">
-    <rect x="292" y="198" width="32" height="140" rx="14" fill="#10283f" stroke="#3fc8ff" stroke-width="4"/>
-    <g id="nova-fingertip">
-      <circle cx="308" cy="346" r="9" fill="#3fc8ff"/>
-    </g>
-  </g>
-  <g id="nova-chest-lens">
-    <circle cx="200" cy="286" r="22" fill="#071422" stroke="#3fc8ff" stroke-width="5"/>
-    <circle cx="200" cy="286" r="8" fill="#3fc8ff"/>
-    <circle cx="200" cy="286" r="5" fill="#5ee6ff"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" aria-hidden="true">
+<defs>
+<linearGradient id="nfBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fe4ff"/><stop offset=".45" stop-color="#3fc8ff"/><stop offset="1" stop-color="#1b94d0"/></linearGradient>
+<radialGradient id="nfLens" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#7fdcff"/><stop offset="1" stop-color="#2aa9e6"/></radialGradient>
+<filter id="nfGlowBand" filterUnits="userSpaceOnUse" x="0" y="0" width="400" height="600"><feGaussianBlur in="SourceAlpha" stdDeviation="5" result="b"/><feFlood flood-color="#ffb54a" flood-opacity=".85"/><feComposite in2="b" operator="in" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="nfGlowLens" filterUnits="userSpaceOnUse" x="0" y="0" width="400" height="600"><feGaussianBlur in="SourceAlpha" stdDeviation="3" result="b"/><feFlood flood-color="#3fc8ff" flood-opacity=".8"/><feComposite in2="b" operator="in" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="nfBlur" filterUnits="userSpaceOnUse" x="0" y="0" width="400" height="600"><feGaussianBlur stdDeviation="4"/></filter>
+</defs>
+<g id="nova-body" stroke-linejoin="round" stroke-linecap="round">
+<path d="M152,158C134,184 130,246 140,296C146,328 150,352 152,384L152,536A23,23 0 0 0 198,536L198,404Q200,394 202,404L202,536A23,23 0 0 0 248,536L248,384C250,352 254,328 260,296C270,246 266,184 248,158C236,150 218,146 200,146C182,146 164,150 152,158Z" fill="url(#nfBody)" stroke="#0a4a7a" stroke-width="3"/>
+<g fill="url(#nfBody)" stroke="#0a4a7a" stroke-width="3"><ellipse cx="170" cy="564" rx="28" ry="15"/><ellipse cx="230" cy="564" rx="28" ry="15"/></g>
+<path d="M292,212C310,240 318,272 312,312" fill="none" stroke="#0a4a7a" stroke-width="35"/>
+<path d="M292,212C310,240 318,272 312,312" fill="none" stroke="#3fc8ff" stroke-width="29"/>
+<ellipse cx="312" cy="334" rx="16" ry="20" fill="url(#nfBody)" stroke="#0a4a7a" stroke-width="3"/>
+<path d="M158,192C150,226 150,262 156,292" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="6"/>
+<rect x="178" y="140" width="44" height="26" rx="10" fill="#1f9fd8" stroke="#0a4a7a" stroke-width="3"/>
+<g fill="url(#nfBody)" stroke="#0a4a7a" stroke-width="3"><ellipse cx="108" cy="192" rx="44" ry="36"/><ellipse cx="292" cy="192" rx="44" ry="36"/></g>
+<g fill="#1f9fd8" stroke="#0a4a7a" stroke-width="2.5"><circle cx="106" cy="171" r="12"/><circle cx="294" cy="171" r="12"/></g>
+<g fill="none" stroke="#d2f3ff" stroke-width="2"><circle cx="106" cy="171" r="6.5"/><circle cx="294" cy="171" r="6.5"/></g>
+<g fill="#0a4a7a"><circle cx="106" cy="171" r="2.2"/><circle cx="294" cy="171" r="2.2"/></g>
+<path d="M200,32C252,32 270,70 268,104C266,136 236,152 200,152C164,152 134,136 132,104C130,70 148,32 200,32Z" fill="url(#nfBody)" stroke="#0a4a7a" stroke-width="3"/>
+<rect x="143" y="82" width="114" height="40" rx="20" fill="#0a3a66" stroke="#062a4d" stroke-width="2"/>
+<path d="M158,56C172,44 190,39 208,40" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="5"/>
+</g>
+<g id="nova-lightband" filter="url(#nfGlowBand)"><rect x="152" y="94" width="96" height="16" rx="8" fill="#ffb54a" stroke="#ffb54a" stroke-width="1"/></g>
+<g id="nova-chest-lens" filter="url(#nfGlowLens)"><circle cx="200" cy="232" r="14" fill="#0a3a66" stroke="#0a4a7a" stroke-width="2"/><circle cx="200" cy="232" r="10" fill="url(#nfLens)" stroke="#e8fbff" stroke-width="1.5"/><circle cx="196" cy="228" r="3" fill="#ffffff" opacity=".85"/><circle cx="200" cy="232" r="4" fill="#5ee6ff"/></g>
+<g id="nova-arm-r" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<path d="M114,212L58,244L54,194" stroke="#0a4a7a" stroke-width="35"/>
+<path d="M114,212L58,244L54,194" stroke="#3fc8ff" stroke-width="29"/>
+<path d="M110,206L54,238L50,196" stroke="#8fe3ff" stroke-opacity=".6" stroke-width="6"/>
+<path d="M56,166L62,144" stroke="#0a4a7a" stroke-width="12"/>
+<ellipse cx="53" cy="176" rx="17" ry="20" fill="url(#nfBody)" stroke="#0a4a7a" stroke-width="3"/>
+<path d="M42,178Q49,186 60,184" stroke="#0a4a7a" stroke-width="2"/>
+<ellipse cx="70" cy="180" rx="6.5" ry="11" transform="rotate(-18 70 180)" fill="url(#nfBody)" stroke="#0a4a7a" stroke-width="2.5"/>
+<path d="M56,168L62,145" stroke="#3fc8ff" stroke-width="7"/>
+<g id="nova-fingertip">
+<circle cx="62" cy="143" r="11" fill="#ffb54a" opacity=".6" filter="url(#nfBlur)"/>
+<circle cx="62" cy="143" r="4.6" fill="#fff3d2" stroke="#c97b12" stroke-width="1.4"/>
+</g>
+</g>
 </svg>
