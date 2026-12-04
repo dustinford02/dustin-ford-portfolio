@@ -6,15 +6,15 @@
   "accessors": [
     {
       "type": "SCALAR",
-      "componentType": 5125,
-      "count": 490539,
+      "componentType": 5123,
+      "count": 220737,
       "bufferView": 0,
       "byteOffset": 0
     },
     {
       "type": "VEC3",
       "componentType": 5120,
-      "count": 103940,
+      "count": 54981,
       "normalized": true,
       "bufferView": 1,
       "byteOffset": 0
@@ -22,16 +22,16 @@
     {
       "type": "VEC3",
       "componentType": 5122,
-      "count": 103940,
+      "count": 54981,
       "max": [
         11557,
         32767,
-        5964
+        5960
       ],
       "min": [
         -11557,
         -32767,
-        -5964
+        -5960
       ],
       "normalized": true,
       "bufferView": 1,
@@ -40,7 +40,7 @@
     {
       "type": "VEC2",
       "componentType": 5123,
-      "count": 103940,
+      "count": 54981,
       "normalized": true,
       "bufferView": 1,
       "byteOffset": 12
@@ -50,13 +50,13 @@
     {
       "buffer": 0,
       "byteOffset": 0,
-      "byteLength": 1962156,
+      "byteLength": 441476,
       "target": 34963
     },
     {
       "buffer": 0,
-      "byteOffset": 1962156,
-      "byteLength": 1663040,
+      "byteOffset": 441476,
+      "byteLength": 879696,
       "byteStride": 16,
       "target": 34962
     }
@@ -112,7 +112,7 @@
   "buffers": [
     {
       "uri": "nova.bin",
-      "byteLength": 3625196
+      "byteLength": 1321172
     }
   ],
   "materials": [
@@ -149,6 +149,11 @@
   ],
   "nodes": [
     {
+      "translation": [
+        0,
+        0,
+        -0.00006103701895199265
+      ],
       "mesh": 0
     }
   ],
