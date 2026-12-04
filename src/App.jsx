@@ -209,28 +209,42 @@ function robotAuto3D(reduce) {
   return robotWebGL2();
 }
 
-// Cold download, rounded up: that robot's files plus the shared viewer chunk (574,667 bytes).
-// Measured 2026-12-04 from the built files. NOVA 2,178,520 bytes. Prime 2,539,403 bytes.
-const ROBOT_3D_SIZE = {prime: '2.6 MB', nova: '2.2 MB'};
+// Compressed transfer, rounded up to 0.1 MB. JavaScript and glTF text are gzipped.
+// WebP and the .bin are already compressed, so they are counted raw. Measured 2026-12-04.
+// NOVA 1,748,715 bytes. Prime 2,093,943 bytes. Includes the viewer chunk.
+const ROBOT_3D_SIZE = {prime: '2.1 MB', nova: '1.8 MB'};
 
 function abortError() {
   return new DOMException('Aborted', 'AbortError');
 }
 
-// The viewer chunk keeps Vite's content hash. import() has no AbortSignal; cancel rejects this
-// promise before the module is used, and the model fetch inside the viewer is aborted.
+// Production builds replace this with the hashed viewer filename. It is not a static import,
+// so Vite does not emit a second copy of the chunk. Dev keeps the placeholder and skips the prefetch.
+const VIEWER_CHUNK = '__ROBOT_VIEWER_CHUNK__';
+
+// Cancel aborts the production viewer-chunk fetch. import() then reads that response from cache
+// when the fetch finished. The module loader itself has no AbortSignal.
 function importViewer(signal) {
   if (signal.aborted) return Promise.reject(abortError());
-  return new Promise((resolve, reject) => {
-    const onAbort = () => reject(abortError());
-    signal.addEventListener('abort', onAbort, {once: true});
-    import('./robot-viewer.js').then((mod) => {
-      signal.removeEventListener('abort', onAbort);
-      if (signal.aborted) reject(abortError());
-      else resolve(mod);
-    }, (error) => {
-      signal.removeEventListener('abort', onAbort);
-      reject(error);
+  const prefetch = VIEWER_CHUNK.startsWith('robot-viewer-')
+    ? fetch(new URL(VIEWER_CHUNK, import.meta.url), {signal, credentials: 'same-origin'}).then(async (response) => {
+      if (!response.ok) throw new Error(`${response.status}`);
+      await response.arrayBuffer();
+    })
+    : Promise.resolve();
+  return prefetch.then(() => {
+    if (signal.aborted) throw abortError();
+    return new Promise((resolve, reject) => {
+      const onAbort = () => reject(abortError());
+      signal.addEventListener('abort', onAbort, {once: true});
+      import('./robot-viewer.js').then((mod) => {
+        signal.removeEventListener('abort', onAbort);
+        if (signal.aborted) reject(abortError());
+        else resolve(mod);
+      }, (error) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(error);
+      });
     });
   });
 }
@@ -256,7 +270,15 @@ function useRobot3D(robot, frame, reduce, alt, name) {
     if (!node || !want3D) return undefined;
     let stop = false;
     let dispose = () => {};
-    const fail = () => { if (!stop) { setLive(false); setWant3D(false); setFailed(true); setOffer(robotWebGL2()); } };
+    const fail = () => {
+      if (!stop) {
+        focusButton.current = true;
+        setLive(false);
+        setWant3D(false);
+        setFailed(true);
+        setOffer(robotWebGL2());
+      }
+    };
     // The browser dropped the WebGL context: the viewer has already cleaned up. Show the still and offer 3D again.
     const lost = () => { if (!stop) { setLive(false); setWant3D(false); setOffer(true); } };
     const observer = new IntersectionObserver((entries) => {
@@ -289,7 +311,7 @@ function useRobot3D(robot, frame, reduce, alt, name) {
       dispose();
     };
   }, [want3D, attempt]);
-  // After "Show photo", put focus back on the "View in 3D" button.
+  // After Show photo, Cancel, or a failed load, move focus to the button that is now on the still.
   useEffect(() => {
     if (focusButton.current && buttonRef.current) { focusButton.current = false; buttonRef.current.focus({preventScroll: true}); }
   });
@@ -359,10 +381,12 @@ function NovaStage({reduce}) {
   const host = useRef(null);
   const {live, button} = useRobot3D('nova', host, reduce, NOVA_FRONT_ALT, 'NOVA');
   return (
-    <div className={live ? 'bay-stage is-live' : 'bay-stage'} ref={host}>
-      <img className="bay-poster" src="/media/robots/nova-poster-front.webp" width="443" height="1024" alt={live ? '' : NOVA_FRONT_ALT} />
+    <>
+      <div className={live ? 'bay-stage is-live' : 'bay-stage'} ref={host}>
+        <img className="bay-poster" src="/media/robots/nova-poster-front.webp" width="443" height="1024" alt={live ? '' : NOVA_FRONT_ALT} />
+      </div>
       {button}
-    </div>
+    </>
   );
 }
 
@@ -391,10 +415,12 @@ function PrimeCard({reduce}) {
     };
   }, [reduce, live]);
   return (
-    <div className={live ? 'prime-card is-live' : 'prime-card'} ref={frame}>
-      <img src="/media/prime-three-quarter.png" width="2048" height="2048" alt={live ? '' : PRIME_ALT} />
+    <>
+      <div className={live ? 'prime-card is-live' : 'prime-card'} ref={frame}>
+        <img src="/media/prime-three-quarter.png" width="2048" height="2048" alt={live ? '' : PRIME_ALT} />
+      </div>
       {button}
-    </div>
+    </>
   );
 }
 
