@@ -58,18 +58,22 @@ const VISOR_HEIGHT = 0.821; // HeadLightBand local Y is the visor height; 0.0274
 
 // Prime lighting, checked with tools/measure-prime-light.mjs against the hero still.
 // lightScale multiplies the direct lights so they do not stack on top of the room environment.
-// Visor rest emissive is about 2.1× and the lens about 2.3× the authored strength.
+// Visor and lens rest emissive are both 2.1× the authored strength.
+// PrimeBody keeps the glTF roughness and metalness factors (1), so its metallicRoughness
+// texture decides where metal is. bodyEnv matches the room so the navy shell stays satin.
+// stripeEnv / stripeRoughness apply only to the gold pauldron stripes.
 const PRIME_LIGHT = {
   exposure: 1.15,
   env: 0.85,
-  chromeEnv: 1,
-  chromeRoughness: 0.35,
+  bodyEnv: 0.85,
+  stripeEnv: 1.8,
+  stripeRoughness: 0.2,
   lens: 2.1,
   visor: 2.1,
   lightScale: 0.5,
 };
-// Hover brightens the lens and visor without pushing either mask to white.
-const GLOW_BOOST = 0.25;
+// Hover brightens the lens and visor. 0.08 keeps the visor within about +10 RGB of the hero.
+const GLOW_BOOST = 0.08;
 
 // three's Cache.add and Cache.get do nothing until this is set, so a preload would be downloaded again by the loader.
 Cache.enabled = true;
@@ -78,18 +82,24 @@ Cache.enabled = true;
 // Chrome comes from the room environment. Lens and visor emissive start from the authored strength.
 function tunePrime(model, renderer, light, envMap) {
   const aniso = renderer.capabilities.getMaxAnisotropy();
-  const tuned = {lens: [], visor: [], body: []};
+  const tuned = {lens: [], visor: [], body: [], stripe: []};
   model.traverse((object) => {
     if (!object.isMesh) return;
     for (const material of [].concat(object.material)) {
       if (material.name === 'PrimeBody') {
-        // scene.environment ignores envMapIntensity in this three version. The PMREM map has to be
-        // assigned on the metal material itself. Navy plates and the gold stripe are left alone.
+        // scene.environment ignores envMapIntensity in this three version, so the PMREM map is
+        // assigned here. Roughness and metalness stay at the glTF factors and the texture places the metal.
         material.envMap = envMap;
-        material.envMapIntensity = light.chromeEnv;
-        material.roughness = light.chromeRoughness;
+        material.envMapIntensity = light.bodyEnv;
         material.needsUpdate = true;
         tuned.body.push(material);
+      } else if (material.name === 'PrimeShoulderPlate_Gold') {
+        // Chrome streaks sit on the pauldron stripes. The navy plate material is not touched.
+        material.envMap = envMap;
+        material.envMapIntensity = light.stripeEnv;
+        material.roughness = light.stripeRoughness;
+        material.needsUpdate = true;
+        tuned.stripe.push(material);
       } else if (material.name === 'PrimeChestLens') {
         const authored = material.emissiveIntensity ?? 0.3;
         material.emissiveIntensity = authored * light.lens;
@@ -420,7 +430,8 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
     wake();
   };
   const swayStart = performance.now();
-  const setGlow = (level) => { for (const g of glow) g.m.emissiveIntensity = g.base * (1 + GLOW_BOOST * level); };
+  let glowBoost = GLOW_BOOST;
+  const setGlow = (level) => { for (const g of glow) g.m.emissiveIntensity = g.base * (1 + glowBoost * level); };
   // Measurement probes. Vite removes this block from the production bundle.
   if (import.meta.env.DEV) {
     const screenRect = (object) => {
@@ -470,6 +481,12 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
       if (patch.lightScale != null && primeLights) {
         for (const item of primeLights) item.light.intensity = item.base * patch.lightScale;
       }
+      if (patch.bodyEnv != null && tuned) {
+        for (const material of tuned.body) {
+          if (!material.envMap) material.envMap = scene.environment;
+          material.envMapIntensity = patch.bodyEnv;
+        }
+      }
       if (patch.chromeEnv != null && tuned) {
         for (const material of tuned.body) {
           if (!material.envMap) material.envMap = scene.environment;
@@ -477,6 +494,14 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
         }
       }
       if (patch.bodyRoughness != null && tuned) for (const material of tuned.body) material.roughness = patch.bodyRoughness;
+      if (patch.stripeEnv != null && tuned) {
+        for (const material of tuned.stripe) {
+          if (!material.envMap) material.envMap = scene.environment;
+          material.envMapIntensity = patch.stripeEnv;
+        }
+      }
+      if (patch.stripeRoughness != null && tuned) for (const material of tuned.stripe) material.roughness = patch.stripeRoughness;
+      if (patch.glowBoost != null) glowBoost = patch.glowBoost;
       const scaleEmissive = (list, factor) => {
         if (!tuned || factor == null) return;
         for (const item of list) {

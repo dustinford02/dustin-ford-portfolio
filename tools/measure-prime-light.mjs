@@ -77,6 +77,26 @@ export function scoreFigure(data, width, height, alphaMask, rects) {
   const gold = mask.filter((p) => p.h >= 25 && p.h <= 48 && p.v >= 0.4);
   const hand = mask.filter((p) => (inBand(p, 0.50, 0.72, 0, 0.28) || inBand(p, 0.50, 0.72, 0.72, 1)) && p.r > 150 && p.g > 150 && p.b > 150 && p.s < 0.28);
   const clipped = hand.filter((p) => p.r >= 250 && p.g >= 250 && p.b >= 250);
+  const handChannel = hand.filter((p) => p.r >= 250 || p.g >= 250 || p.b >= 250);
+  const navyIn = (p) => p.h >= 200 && p.h <= 240 && p.s >= 0.2 && p.v >= 0.06 && p.v <= 0.55;
+  const bandNavy = (yFrom, yTo, xFrom, xTo) => {
+    const list = mask.filter((p) => inBand(p, yFrom, yTo, xFrom, xTo) && navyIn(p));
+    return {sat: median(list.map((p) => p.s)), n: list.length};
+  };
+  const bandLuma = (yFrom, yTo) => {
+    const list = mask.filter((p) => inBand(p, yFrom, yTo, 0, 1));
+    return list.length ? mean(list, 'L') : null;
+  };
+  // Silver is a bright, low-saturation pixel. The helmet window skips the visor core.
+  const silverShare = (yFrom, yTo, xFrom, xTo, skipVisor) => {
+    const list = mask.filter((p) => inBand(p, yFrom, yTo, xFrom, xTo) && !(skipVisor && inBand(p, 0.03, 0.06, 0.45, 0.72)));
+    const hit = list.filter((p) => p.L >= 180 && p.s < 0.18);
+    return {pct: list.length ? hit.length / list.length : 0, n: list.length, hit: hit.length};
+  };
+  const torso = bandNavy(0.22, 0.42, 0.42, 0.70);
+  const thigh = bandNavy(0.57, 0.72, 0.32, 0.70);
+  const helmetSilver = silverShare(0, 0.12, 0.40, 0.76, true);
+  const shoulderSilver = silverShare(0.10, 0.18, 0.06, 0.96, false);
   const rectStats = (rect) => {
     if (!rect) return {mean: null, n: 0, clip: null};
     let sum = 0;
@@ -173,7 +193,14 @@ export function scoreFigure(data, width, height, alphaMask, rects) {
     goldValue: median(gold.map((p) => p.v)),
     goldN: gold.length,
     handClip: hand.length ? clipped.length / hand.length : 0,
+    handChannel: hand.length ? handChannel.length / hand.length : 0,
     handN: hand.length,
+    torsoSat: torso.sat,
+    thighSat: thigh.sat,
+    helmetSilver: helmetSilver.pct,
+    shoulderSilver: shoulderSilver.pct,
+    bodyLuma: bandLuma(0.18, 0.48),
+    legLuma: bandLuma(0.55, 0.92),
     visor: visorWin?.L,
     lens: lensWin?.L,
     visorRgb: visorWin && [visorWin.r, visorWin.g, visorWin.b],
@@ -205,6 +232,13 @@ function summarize(row) {
     goldSat: round(row.goldSat),
     goldValue: round(row.goldValue),
     handClip: round(row.handClip, 3),
+    handChannel: round(row.handChannel, 3),
+    torsoSat: round(row.torsoSat),
+    thighSat: round(row.thighSat),
+    helmetSilver: round(row.helmetSilver, 4),
+    shoulderSilver: round(row.shoulderSilver, 4),
+    bodyLuma: round(row.bodyLuma, 1),
+    legLuma: round(row.legLuma, 1),
     visor: round(row.visor, 1),
     lens: round(row.lens, 1),
     visorRgb: row.visorRgb?.map((n) => round(n, 0)),
@@ -289,7 +323,12 @@ async function measure(patch) {
 }
 
 const shipped = await measure(null);
-const table = [{name: 'hero', ...hero}, {name: 'shipped', ...shipped, ...penalty(shipped, hero)}];
+const glow = await measure({glow: 1});
+const table = [
+  {name: 'hero', ...hero},
+  {name: 'shipped', ...shipped, ...penalty(shipped, hero)},
+  {name: 'glow', ...glow},
+];
 console.log(JSON.stringify(table, null, 2));
 
 const tried = [];
@@ -330,12 +369,15 @@ const lines = [
   'Live frame: 390 CSS px, reduced motion, SwiftShader, rest yaw, after View 3D.',
   'Visor and lens use the same figure-relative boxes on the still and the render: visor y 0.036–0.044 H, x 0.50–0.62; lens centred at 0.221 H.',
   'Luma is 0.299R+0.587G+0.114B. Navy is hue 200–240. Gold is hue 25–48 and value at least 0.4.',
+  'Torso navy is y 0.22–0.42, x 0.42–0.70. Thigh navy is y 0.57–0.72, x 0.32–0.70.',
+  'Silver is L ≥ 180 and saturation under 0.18. Helmet is y 0–0.12, x 0.40–0.76, excluding the visor band. Shoulder is y 0.10–0.18.',
+  'Hand channel is the share of hand pixels with any channel at 250 or above. Glow is the hover boost.',
   '',
-  '| setting | luma | sat | value | navy sat | navy hue | gold sat | gold value | hand clip | visor rgb | lens rgb | chrome % | softness |',
-  '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
+  '| setting | luma | torso sat | thigh sat | helmet silver | shoulder silver | visor rgb | lens rgb | hand clip | hand channel | navy sat | gold sat | gold value | leg luma |',
+  '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
 ];
 for (const row of table) {
-  lines.push(`| ${row.name} | ${row.luma} | ${row.sat} | ${row.value} | ${row.navySat} | ${row.navyHue} | ${row.goldSat} | ${row.goldValue} | ${row.handClip} | ${rgb(row, 'visorRgb')} | ${rgb(row, 'lensRgb')} | ${row.chromePct} | ${row.softness} |`);
+  lines.push(`| ${row.name} | ${row.luma} | ${row.torsoSat} | ${row.thighSat} | ${row.helmetSilver} | ${row.shoulderSilver} | ${rgb(row, 'visorRgb')} | ${rgb(row, 'lensRgb')} | ${row.handClip} | ${row.handChannel} | ${row.navySat} | ${row.goldSat} | ${row.goldValue} | ${row.legLuma} |`);
 }
 if (tried.length) {
   lines.push('', '## Sweep, lowest cost first', '');

@@ -5,8 +5,12 @@ Hero file: `public/media/prime-three-quarter.png` (sha256 prefix ed4a684c).
 Live frame: 390 CSS px, reduced motion, SwiftShader, rest yaw, after View 3D.
 Visor and lens use the same figure-relative boxes on the still and the render: visor y 0.036–0.044 H, x 0.50–0.62; lens centred at 0.221 H.
 Luma is 0.299R+0.587G+0.114B. Navy is hue 200–240. Gold is hue 25–48 and value at least 0.4.
+Torso navy is y 0.22–0.42, x 0.42–0.70. Thigh navy is y 0.57–0.72, x 0.32–0.70.
+Silver is L ≥ 180 and saturation under 0.18. Helmet is y 0–0.12, x 0.40–0.76, excluding the visor band. Shoulder is y 0.10–0.18.
+Hand channel is the share of hand pixels with any channel at 250 or above. Glow is the hover boost.
 
-| setting | luma | sat | value | navy sat | navy hue | gold sat | gold value | hand clip | visor rgb | lens rgb | chrome % | softness |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| hero | 57.7 | 0.504 | 0.304 | 0.607 | 222.6 | 0.357 | 0.639 | 0 | 207,200,180 | 207,200,183 | 0.0889 | 13.04 |
-| shipped | 68.9 | 0.478 | 0.362 | 0.605 | 216.8 | 0.389 | 0.529 | 0 | 208,196,169 | 214,208,193 | 0.0835 | 27.16 |
+| setting | luma | torso sat | thigh sat | helmet silver | shoulder silver | visor rgb | lens rgb | hand clip | hand channel | navy sat | gold sat | gold value | leg luma |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| hero | 57.7 | 0.534 | 0.679 | 0.0002 | 0.0748 | 207,200,180 | 207,200,183 | 0 | 0 | 0.607 | 0.357 | 0.639 | 38.3 |
+| shipped | 59.9 | 0.608 | 0.694 | 0 | 0.0046 | 208,196,169 | 213,207,193 | 0 | 0 | 0.635 | 0.423 | 0.541 | 52.2 |
+| glow | 60 | 0.608 | 0.694 | 0 | 0.0046 | 215,203,175 | 220,214,199 | 0 | 0 | 0.635 | 0.423 | 0.541 | 52.2 |
