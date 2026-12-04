@@ -182,40 +182,81 @@ function Professional() {
 const NOVA_FRONT_ALT = 'NOVA from the front, a blue-gray metal humanoid with a dark visor and silver joints.';
 const PRIME_ALT = 'Quest Prime, a navy blue armored figure with gold trim, a white visor, white hands, and a round chest light, standing in a three-quarter view.';
 
-function NovaStage({reduce}) {
-  const host = useRef(null);
+// 3D loads by itself only where it will run well: a fine pointer and a wide screen, WebGL2, no data saver,
+// not a slow link, enough memory, and no reduced-motion preference. Elsewhere the approved still stays and a
+// "View in 3D" button loads the model on request.
+function robot3DSupported() {
+  if (typeof window === 'undefined') return false;
+  const net = navigator.connection;
+  if (net?.saveData || /(^|-)2g|3g/.test(net?.effectiveType || '')) return false;
+  if (navigator.deviceMemory && navigator.deviceMemory < 4) return false;
+  return !!document.createElement('canvas').getContext('webgl2');
+}
+
+function robotAuto3D(reduce) {
+  if (reduce || typeof window === 'undefined') return false;
+  // Read the preference here too: child effects run before RobotBay's effect sets its reduce state.
+  if (window.matchMedia('(prefers-reduced-motion: reduce), (max-width: 699px), (pointer: coarse)').matches) return false;
+  return robot3DSupported();
+}
+
+function useRobot3D(robot, frame, reduce, alt) {
+  const [want3D, setWant3D] = useState(false); // load the 3D viewer
+  const [offer, setOffer] = useState(false); // show the "View in 3D" button
+  const [live, setLive] = useState(false); // 3D is on screen
   useEffect(() => {
-    const node = host.current;
-    if (!node) return undefined;
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-    if (reduce || !gl) return undefined;
+    if (robotAuto3D(reduce)) setWant3D(true);
+    else setOffer(robot3DSupported());
+  }, [reduce]);
+  useEffect(() => {
+    const node = frame.current;
+    if (!node || !want3D) return undefined;
     let stop = false;
+    let dispose = () => {};
+    const fail = () => { if (!stop) { setLive(false); setOffer(false); } };
     const observer = new IntersectionObserver((entries) => {
       if (stop || !entries.some((entry) => entry.isIntersecting)) return;
       observer.disconnect();
-      import('./nova-viewer.js').then(({mountNovaViewer}) => {
-        if (!stop) mountNovaViewer(node);
-      });
+      import('./robot-viewer.js')
+        .then(({mountRobotViewer}) => (stop ? null : mountRobotViewer(node, robot, {
+          alt,
+          still: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+          onReady: () => { if (!stop) setLive(true); },
+          onFail: fail,
+        })))
+        .then((fn) => { if (fn) { dispose = fn; if (stop) fn(); } })
+        .catch(fail);
     }, {rootMargin: '160px'});
     observer.observe(node);
     return () => {
       stop = true;
       observer.disconnect();
+      dispose();
     };
-  }, [reduce]);
+  }, [want3D]);
+  const button = offer && !want3D ? (
+    <button type="button" className="btn btn-agent view-3d" onClick={() => { setOffer(false); setWant3D(true); }}>View in 3D</button>
+  ) : null;
+  return {live, button};
+}
+
+function NovaStage({reduce}) {
+  const host = useRef(null);
+  const {live, button} = useRobot3D('nova', host, reduce, NOVA_FRONT_ALT);
   return (
-    <div className="bay-stage" ref={host}>
-      <img className="bay-poster" src="/media/robots/nova-poster-front.webp" width="443" height="1024" alt={NOVA_FRONT_ALT} />
+    <div className={live ? 'bay-stage is-live' : 'bay-stage'} ref={host}>
+      <img className="bay-poster" src="/media/robots/nova-poster-front.webp" width="443" height="1024" alt={live ? '' : NOVA_FRONT_ALT} />
+      {button}
     </div>
   );
 }
 
 function PrimeCard({reduce}) {
   const frame = useRef(null);
+  const {live, button} = useRobot3D('prime', frame, reduce, PRIME_ALT);
   useEffect(() => {
     const node = frame.current;
-    if (!node || reduce || !window.matchMedia('(pointer: fine)').matches) return undefined;
+    if (!node || live || reduce || !window.matchMedia('(pointer: fine)').matches) return undefined;
     const img = node.querySelector('img');
     const move = (event) => {
       const rect = node.getBoundingClientRect();
@@ -231,11 +272,13 @@ function PrimeCard({reduce}) {
     return () => {
       node.removeEventListener('pointermove', move);
       node.removeEventListener('pointerleave', leave);
+      img.style.transform = '';
     };
-  }, [reduce]);
+  }, [reduce, live]);
   return (
-    <div className="prime-card" ref={frame}>
-      <img src="/media/prime-three-quarter.png" width="2048" height="2048" alt={PRIME_ALT} />
+    <div className={live ? 'prime-card is-live' : 'prime-card'} ref={frame}>
+      <img src="/media/prime-three-quarter.png" width="2048" height="2048" alt={live ? '' : PRIME_ALT} />
+      {button}
     </div>
   );
 }

@@ -131,10 +131,15 @@ h1, .professional h1 { font: 700 42px/1.04 var(--font-display); letter-spacing: 
 .floor-ring { position: relative; flex: none; width: 68%; height: 14px; margin-top: 2px; border: 1px solid #e3ab3b; border-radius: 50%; }
 .bay-stage, .prime-card { position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: center; width: 100%; height: calc(100% - 16px); min-height: 0; overflow: hidden; }
 .bay-poster { height: 100%; width: auto; max-width: 100%; object-fit: contain; object-position: center bottom; }
-.bay-stage model-viewer { position: absolute; inset: 0; width: 100%; height: 100%; background: transparent; --poster-color: transparent; --progress-bar-height: 0px; --progress-bar-color: transparent; }
-.bay-stage.is-loaded .bay-poster { visibility: hidden; }
 .prime-card img { position: absolute; left: 50%; bottom: -5.1%; height: 115%; width: auto; max-width: none; transform: translateX(-50%); }
 .prime-card::before { content: ""; position: absolute; left: 8%; right: 8%; bottom: 0; height: 70%; background: radial-gradient(circle at 50% 80%, rgba(255, 226, 180, 0.18), transparent 68%); pointer-events: none; }
+.robot-canvas { position: absolute; inset: 0; z-index: 2; display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; outline: none; }
+.robot-canvas:active { cursor: grabbing; }
+.robot-canvas:focus-visible { box-shadow: 0 0 0 3px #ffc24b; border-radius: 12px; }
+.prime-card.is-live img, .bay-stage.is-live .bay-poster { visibility: hidden; }
+/* The warm glow box behind the still would show hard edges through the transparent 3D canvas; the 3D view has its own contact shadow. */
+.prime-card.is-live::before { display: none; }
+.prime-card .view-3d, .bay-stage .view-3d { position: absolute; z-index: 3; top: 8px; right: 8px; min-height: 44px; padding: 10px 14px; font-size: 14px; }
 .vera-figure { position: relative; z-index: 1; width: 84px; height: 84px; margin: 0 0 10px; }
 .vera-mark { display: block; width: 100%; height: 100%; overflow: visible; }
 .vera-spin { transform-box: fill-box; transform-origin: center; }
@@ -196,17 +201,12 @@ h1, .professional h1 { font: 700 42px/1.04 var(--font-display); letter-spacing: 
   .fade-up { animation: fade-up 240ms var(--ease) both; }
   .cred:hover, .tl:hover, .agent:hover, .proj:hover { transform: translateY(-2px); }
   .is-pulse .chip-icon { animation: pulse 2000ms ease-in-out infinite; }
-  .vera-spin { animation: vera-turn 6.6s linear infinite; }
   .vera-stroke { animation: vera-level 6.6s ease-in-out infinite; }
 }
-@keyframes vera-turn {
-  0%, 30.3% { transform: rotate(0deg); }
-  90.9%, 100% { transform: rotate(-360deg); }
-}
+/* VERA's ring no longer turns: a turning ring read as a loading spinner. It keeps a slow, steady glow. */
 @keyframes vera-level {
-  0%, 30.3% { stroke-opacity: 0.45; }
-  38%, 90.9% { stroke-opacity: 1; }
-  100% { stroke-opacity: 0.45; }
+  0%, 100% { stroke-opacity: 0.55; }
+  50% { stroke-opacity: 1; }
 }
 @keyframes fade-up { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }

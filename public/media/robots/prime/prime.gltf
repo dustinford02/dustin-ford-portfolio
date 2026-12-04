@@ -1,0 +1,540 @@
+{
+  "asset": {
+    "generator": "glTF-Transform v4.5.1",
+    "version": "2.0"
+  },
+  "accessors": [
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 390,
+      "bufferView": 0,
+      "byteOffset": 0
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5125,
+      "count": 447003,
+      "bufferView": 0,
+      "byteOffset": 780
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 19893,
+      "bufferView": 0,
+      "byteOffset": 1788792
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 10107,
+      "bufferView": 0,
+      "byteOffset": 1828580
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 6351,
+      "bufferView": 0,
+      "byteOffset": 1848796
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5121,
+      "count": 3300,
+      "bufferView": 1,
+      "byteOffset": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5122,
+      "count": 3300,
+      "max": [
+        32627,
+        11357,
+        14065
+      ],
+      "min": [
+        -32635,
+        -9857,
+        -14801
+      ],
+      "normalized": true,
+      "bufferView": 1,
+      "byteOffset": 4
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5121,
+      "count": 3300,
+      "normalized": true,
+      "bufferView": 1,
+      "byteOffset": 12
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5122,
+      "count": 3300,
+      "normalized": true,
+      "bufferView": 1,
+      "byteOffset": 16
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5121,
+      "count": 2900,
+      "bufferView": 2,
+      "byteOffset": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5122,
+      "count": 2900,
+      "max": [
+        32767,
+        11385,
+        14961
+      ],
+      "min": [
+        -32767,
+        -11385,
+        -14961
+      ],
+      "normalized": true,
+      "bufferView": 2,
+      "byteOffset": 4
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5121,
+      "count": 2900,
+      "normalized": true,
+      "bufferView": 2,
+      "byteOffset": 12
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5122,
+      "count": 2900,
+      "normalized": true,
+      "bufferView": 2,
+      "byteOffset": 16
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5122,
+      "count": 106,
+      "max": [
+        32767,
+        31903,
+        8064
+      ],
+      "min": [
+        -32767,
+        -31903,
+        -8064
+      ],
+      "normalized": true,
+      "bufferView": 3,
+      "byteOffset": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5122,
+      "count": 106,
+      "normalized": true,
+      "bufferView": 3,
+      "byteOffset": 8
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5122,
+      "count": 107494,
+      "max": [
+        20318,
+        32767,
+        6384
+      ],
+      "min": [
+        -20318,
+        -32767,
+        -6384
+      ],
+      "normalized": true,
+      "bufferView": 4,
+      "byteOffset": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5122,
+      "count": 107494,
+      "normalized": true,
+      "bufferView": 4,
+      "byteOffset": 8
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5123,
+      "count": 107494,
+      "normalized": true,
+      "bufferView": 4,
+      "byteOffset": 16
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5122,
+      "count": 19891,
+      "max": [
+        32767,
+        10085,
+        13989
+      ],
+      "min": [
+        -32767,
+        -10085,
+        -13989
+      ],
+      "normalized": true,
+      "bufferView": 5,
+      "byteOffset": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5122,
+      "count": 19891,
+      "normalized": true,
+      "bufferView": 5,
+      "byteOffset": 8
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 1861500,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1861500,
+      "byteLength": 79200,
+      "byteStride": 24,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1940700,
+      "byteLength": 69600,
+      "byteStride": 24,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2010300,
+      "byteLength": 1696,
+      "byteStride": 16,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2011996,
+      "byteLength": 2149880,
+      "byteStride": 20,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 4161876,
+      "byteLength": 318256,
+      "byteStride": 16,
+      "target": 34962
+    }
+  ],
+  "samplers": [
+    {
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "textures": [
+    {
+      "source": 0,
+      "sampler": 0
+    },
+    {
+      "source": 1,
+      "sampler": 0
+    },
+    {
+      "source": 2,
+      "sampler": 0
+    }
+  ],
+  "images": [
+    {
+      "name": "PrimeBody_BaseColor",
+      "mimeType": "image/webp",
+      "uri": "prime-0-primebody.webp"
+    },
+    {
+      "name": "PrimeBody_Normal",
+      "mimeType": "image/webp",
+      "uri": "prime-1-primebody.webp"
+    },
+    {
+      "name": "PrimeBody_MetalRough",
+      "mimeType": "image/webp",
+      "uri": "prime-2-primebody.webp"
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "prime.bin",
+      "byteLength": 4480132
+    }
+  ],
+  "materials": [
+    {
+      "name": "PrimeChestLens",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          0.8900054069910848,
+          0.7874122893910657,
+          0.5704815954666123,
+          1
+        ],
+        "roughnessFactor": 0.1,
+        "metallicFactor": 0
+      },
+      "emissiveFactor": [
+        0.8900051944524952,
+        0.6747472258203586,
+        0.32907804083508835
+      ],
+      "extensions": {
+        "KHR_materials_emissive_strength": {
+          "emissiveStrength": 1.05
+        }
+      }
+    },
+    {
+      "name": "PrimeBody",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 2
+        }
+      },
+      "normalTexture": {
+        "index": 1
+      }
+    },
+    {
+      "name": "PrimeHeadBand",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          0.8900054069910848,
+          0.7874122893910657,
+          0.5704815954666123,
+          1
+        ],
+        "roughnessFactor": 0.3,
+        "metallicFactor": 0
+      },
+      "emissiveFactor": [
+        0.5225215539594343,
+        0.39781806374924505,
+        0.19664539272035414
+      ],
+      "extensions": {
+        "KHR_materials_emissive_strength": {
+          "emissiveStrength": 0.95
+        }
+      }
+    },
+    {
+      "name": "PrimeShoulderPlate_Navy",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          0.011999996660217128,
+          0.02499999550200542,
+          0.059999987258254034,
+          1
+        ],
+        "roughnessFactor": 0.68,
+        "metallicFactor": 0
+      }
+    },
+    {
+      "name": "PrimeShoulderPlate_Gold",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          0.28299996578007586,
+          0.1909999575294614,
+          0.09799998085709448,
+          1
+        ],
+        "roughnessFactor": 0.37,
+        "metallicFactor": 0.88
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 13,
+            "NORMAL": 14
+          },
+          "mode": 4,
+          "material": 0,
+          "indices": 0
+        }
+      ]
+    },
+    {
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 15,
+            "NORMAL": 16,
+            "TEXCOORD_0": 17
+          },
+          "mode": 4,
+          "material": 1,
+          "indices": 1
+        }
+      ]
+    },
+    {
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 18,
+            "NORMAL": 19
+          },
+          "mode": 4,
+          "material": 2,
+          "indices": 2
+        }
+      ]
+    },
+    {
+      "primitives": [
+        {
+          "attributes": {
+            "JOINTS_0": 5,
+            "POSITION": 6,
+            "WEIGHTS_0": 7,
+            "NORMAL": 8
+          },
+          "mode": 4,
+          "material": 3,
+          "indices": 3
+        },
+        {
+          "attributes": {
+            "JOINTS_0": 9,
+            "POSITION": 10,
+            "WEIGHTS_0": 11,
+            "NORMAL": 12
+          },
+          "mode": 4,
+          "material": 4,
+          "indices": 4
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "Prime",
+      "translation": [
+        8.940696716308594e-8,
+        0.4475637674331665,
+        0.01145942509174347
+      ],
+      "children": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "name": "ChestLens",
+      "translation": [
+        -0.0005735764279961586,
+        0.9276135861873627,
+        0.15149758756160736
+      ],
+      "scale": [
+        0.028749571181833744,
+        0.028749571181833744,
+        0.028749571181833744
+      ],
+      "mesh": 0
+    },
+    {
+      "name": "output",
+      "translation": [
+        -8.940696716308594e-8,
+        0.4423941969871521,
+        -0.00003684312105178833
+      ],
+      "scale": [
+        0.8899551033973694,
+        0.8899551033973694,
+        0.8899551033973694
+      ],
+      "mesh": 1
+    },
+    {
+      "name": "HeadLightBand",
+      "translation": [
+        -0.0008414424955844879,
+        1.2386054992675781,
+        0.08949149213731289
+      ],
+      "scale": [
+        0.07417703792452812,
+        0.07417703792452812,
+        0.07417703792452812
+      ],
+      "mesh": 2
+    },
+    {
+      "name": "plate_ShoulderPlates_C_R",
+      "translation": [
+        -0.00022983551025390625,
+        1.0269577205181122,
+        -0.04886358231306076
+      ],
+      "scale": [
+        0.32308128476142883,
+        0.32308128476142883,
+        0.32308128476142883
+      ],
+      "mesh": 3
+    }
+  ],
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "scene": 0,
+  "extensionsUsed": [
+    "KHR_materials_emissive_strength",
+    "KHR_mesh_quantization"
+  ],
+  "extensionsRequired": [
+    "KHR_mesh_quantization"
+  ]
+}
