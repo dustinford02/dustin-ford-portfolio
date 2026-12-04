@@ -120,20 +120,21 @@ There is no separate professional homepage and no separate personal homepage.
 
 | Path | Type | Purpose | Status | Evidence | Dependencies | Reuse | Correction | Replacement |
 |---|---|---|---|---|---|---|---|---|
-| Quest Prime card | UI | Status "In progress", title, one sentence, three chips (Meta Quest, XR, AI assistant), figure image | Live on `/` | `src/App.jsx` | the webp | adapt | No link, no 3D scene, no interaction beyond the card tilt | unknown |
-| `public/media/prime-hero-transparent-trim-1200h.webp` | image | Transparent figure, 69,470 bytes | Live | `<img>` in `App.jsx` | none | adapt | File is a still. It is not a model | unknown |
+| Quest Prime card | UI | Status "In progress", title, one sentence, three chips (Meta Quest, XR, AI assistant), figure image | Live on `/` | `src/App.jsx` | `prime-three-quarter.png` | adapt | No link. The figure is a still, not a 3D scene | unknown |
+| `public/media/prime-three-quarter.png` | image | Live Quest Prime still, 1,174,516 bytes. sha256 `ed4a684c8de627dd81d215a1e242b3e2838c6bfc2c1804e76a2f9f9c38ababfb` | Live | `<img src="/media/prime-three-quarter.png">` in `src/App.jsx` | none | adapt | File is a still. It is not a model. The file bytes stay as they are | keep |
 | AI agent fleet card | UI | Status "Running" and the sentence "A team of AI agents that help run my research and projects." | Live | `src/App.jsx` | CSS type only | adapt | Members are unnamed here | unknown |
-| Nova | absent from this repo | n/a | Gap | search of `src/` found no `Nova` | n/a | unknown | Name and behavior live in another project. See `ROBOTS_EVIDENCE.md` | unknown |
-| VERA | absent from this repo | n/a | Gap | search of `src/` found no `VERA` | n/a | unknown | Named on the public STARC site, not in this repo. See `ROBOTS_EVIDENCE.md` | unknown |
+| NOVA files | image and model | Read-only copy from FoxNet33: `C:\SBP\SecPlus_VR\_incoming_v18` and OneDrive `Meta Quest\meshy designs`. Not from Claude. License unverified | Present | `public/media/robots/nova-meshy-web.glb`, `nova-poster-front.webp`, `nova-poster-back.webp` | none in this repo | unknown | Do not treat the copy as a cleared license | keep the files read-only |
+| VERA | inline ring on the Robot Bay | Name and "Demo · Scripted on web" | Live | `src/App.jsx` | none | adapt | The figure is the game ring, not a body. See `ROBOTS_EVIDENCE.md` | keep |
 | Security+ / STARC hub | absent from this repo | n/a | Gap | no STARC source tree in `/workspace` | n/a | unknown | Do not copy that game into this repo during intake | unknown |
 
 ## 8. 3D models, images, video, animation
 
 | Path | Type | Purpose | Status | Evidence | Dependencies | Reuse | Correction | Replacement |
 |---|---|---|---|---|---|---|---|---|
-| `*.gltf`, `*.glb`, `*.fbx`, `*.obj`, `*.usdz` | 3D | none found under `public/` or `src/` | Absent | file listing of `public/` and `src/` | n/a | n/a | No model to reuse | unknown |
+| `public/media/robots/nova-meshy-web.glb` | 3D | NOVA web model | Present | file in `public/media/robots/` | meshopt decoder | unknown | Read-only copy from FoxNet33 (`C:\SBP\SecPlus_VR\_incoming_v18` and OneDrive `Meta Quest\meshy designs`). Not from Claude. The NOVA license is unverified | keep read-only |
 | `*.mp4`, `*.webm`, `*.mov` | video | none found under `public/` or `src/` | Absent | file listing | n/a | n/a | No video | unknown |
-| `prime-hero-transparent-trim-1200h.webp` | image | Quest Prime still | Live | 69,470 bytes | none | adapt | Still only | unknown |
+| `prime-three-quarter.png` | image | Live Quest Prime still | Live | 1,174,516 bytes. sha256 `ed4a684c8de627dd81d215a1e242b3e2838c6bfc2c1804e76a2f9f9c38ababfb` | none | adapt | Still only. Not a model | keep |
+| `nova-poster-front.webp`, `nova-poster-back.webp` | image | NOVA posters | Present | `public/media/robots/` | none | unknown | Same FoxNet33 read-only copy as the GLB. Not from Claude. The NOVA license is unverified | keep read-only |
 | `servicenow-lab-demo_1200x750.webp` | image | ServiceNow card, lazy | Live | 39,236 bytes | none | reuse | None | keep |
 | `azure-devops-hub_1200x750.webp` | image | Azure card, lazy | Live | 39,288 bytes | none | reuse | None | keep |
 | `dustin-ford.jpg` | image | Old portrait | Unreferenced by `App.jsx` | 725,263 bytes; `Bio.jsx` still points at it | none | unknown | Not on the live page; still deployed from `public/` | unknown |

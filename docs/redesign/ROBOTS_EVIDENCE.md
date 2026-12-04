@@ -8,14 +8,14 @@ Sources used:
 |---|---|---|
 | S1 | `src/App.jsx` in this repo at branch head `f2672dcccf1e88592ea34a6a0e22d1361dd62379` | Rendered Mission Control copy |
 | S2 | `AGENTS.md` in this repo, Concept A go-live section | Constraint notes, not a product spec |
-| S3 | `public/media/prime-hero-transparent-trim-1200h.webp` | File exists (69,470 bytes). The file itself has no caption |
+| S3 | `public/media/prime-three-quarter.png` | Live Prime image. 1,174,516 bytes. sha256 `ed4a684c8de627dd81d215a1e242b3e2838c6bfc2c1804e76a2f9f9c38ababfb`. The file itself has no caption |
 | S4 | `https://dustinford02.github.io/starc-secplus/` fetched 2026-12-02 | Public page shell. Body text is the loading line quoted below |
 | S5 | `https://dustinford02.github.io/starc-secplus/assets/index-BDuRbMRt.js` fetched 2026-12-02 | Public bundle linked from S4. About 10,387,004 bytes. Quotes below are exact substrings |
 | S6 | `README.md` at `github.com/dustinford02/starc-secplus` | Read through the GitHub contents API. The same API's repository object lists `visibility` as `private`. The Pages URL in S4 is reachable without that API |
 | S7 | `source/README.md` in that same repository | Read through the GitHub contents API |
 | S8 | `source/src/world/nova-figure.ts` in that same repository | Read through the GitHub contents API. Header comment and class names only are cited |
 
-Search of this portfolio's `src/` found no `Nova`, `NOVA`, `VERA`, or `Beacon`.
+`src/App.jsx` now names NOVA and VERA in the Robot Bay. A search of `src/` still finds no `Beacon`.
 
 ## Quest Prime
 
@@ -29,13 +29,17 @@ Search of this portfolio's `src/` found no `Nova`, `NOVA`, `VERA`, or `Beacon`.
 | Tech named on the page | Chips: "Meta Quest", "XR", "AI assistant" | S1 |
 | Demo or public URL | None rendered. S2 says "Quest Prime has no follow link" | S1, S2 |
 | Visual | Alt text: "Quest Prime, a blue and gold humanoid robot with a white visor and a glowing circular chest core." That sentence is the page's description of the still, not a test report | S1 |
-| Asset | `public/media/prime-hero-transparent-trim-1200h.webp` is the `src` of that image | S1, S3 |
+| Asset | Live image is `public/media/prime-three-quarter.png`, sha256 `ed4a684c8de627dd81d215a1e242b3e2838c6bfc2c1804e76a2f9f9c38ababfb`. `src/App.jsx` sets that path on the Prime image. The file is unchanged | S3, current `src/App.jsx` |
 | 3D model, rig, animation clip, repo | UNKNOWN in this portfolio repo. No glTF, GLB, FBX, or video file is in `public/` or `src/` | file listing of this repo |
 | Mention on the STARC site | The public bundle has 0 occurrences of "Quest Prime" | S5 |
 
+## NOVA files in this repo
+
+`public/media/robots/nova-meshy-web.glb`, `public/media/robots/nova-poster-front.webp`, and `public/media/robots/nova-poster-back.webp` are a read-only copy from FoxNet33 (`C:\SBP\SecPlus_VR\_incoming_v18` and OneDrive `Meta Quest\meshy designs`). They are not from Claude. The NOVA license is unverified.
+
 ## Nova (STARC Security+)
 
-The portfolio does not name Nova. The STARC sources spell the name NOVA and Nova.
+The STARC sources spell the name NOVA and Nova. The portfolio Robot Bay now shows the FoxNet33 files named above. Those files are not a Claude drawing.
 
 | Field | What a source states | Source |
 |---|---|---|
@@ -82,7 +86,7 @@ The name is stated. It was not inferred from a role description.
 
 | Gap | Why it is a gap |
 |---|---|
-| Portfolio does not mention NOVA or VERA | `src/` search |
+| NOVA file license | The GLB and posters are a read-only FoxNet33 copy, not from Claude. The license is unverified |
 | Portfolio does not say the AI agent fleet includes NOVA or VERA | S1 |
 | Quest Prime's build state beyond "In progress" / "I am building" | S1 does not say prototype, demo, functional, or tested |
 | Quest Prime model file | No 3D asset in this repo |
