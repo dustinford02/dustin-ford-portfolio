@@ -2,7 +2,8 @@
 // still image as the poster and the fallback.
 //
 // Works under the site's current CSP with no header change:
-// - the models are plain glTF with no meshopt compression, so no WebAssembly decoder runs (script-src 'self');
+// - the models are plain glTF (simplified and quantized at build time, KHR_mesh_quantization only; no meshopt or Draco
+//   compression), so no WebAssembly decoder runs (script-src 'self');
 // - the mesh buffer and every texture are separate same-origin files, so nothing is loaded through blob: URLs
 //   (connect-src / img-src 'self');
 // - no inline style is set through attributes; sizes come from the stylesheet.
@@ -11,8 +12,8 @@
 // never turns to the back. On hover the view eases toward the visitor and follows the pointer a little.
 import {
   ACESFilmicToneMapping, AmbientLight, Box3, BoxGeometry, CanvasTexture, Color, DirectionalLight, HemisphereLight,
-  MathUtils, Mesh, MeshBasicMaterial, NeutralToneMapping, PMREMGenerator, PerspectiveCamera, PlaneGeometry, PointLight,
-  SRGBColorSpace, Scene, SpotLight, Vector3, WebGLRenderer,
+  MathUtils, Mesh, MeshBasicMaterial, NeutralToneMapping, PMREMGenerator, PerspectiveCamera, PlaneGeometry,
+  SRGBColorSpace, Scene, Vector3, WebGLRenderer,
 } from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -35,6 +36,10 @@ const ROBOTS = {
 const FOV = 26;
 const RESUME_AFTER = 2500; // ms after the last drag or key
 const KEY_STEP = 15;
+const MAX_DPR = 1.5;
+const RIM_SCALE = 0.19; // spot (decay 1.2, about 4 m from the chest) as directional: 1 / 4^1.2
+const POOL_SCALE = 0.17; // point (decay 1.6, about 3 m above): 1 / 3^1.6
+const IDLE_FRAME_MS = 1000 / 30; // the slow idle sway needs no more than 30 renders a second
 
 function primeStudio(renderer, scene) {
   const pmrem = new PMREMGenerator(renderer);
@@ -61,17 +66,16 @@ function primeStudio(renderer, scene) {
   const fill = new DirectionalLight(0xb8c8e8, 0.7);
   fill.position.set(4.2, 2.4, 3.0);
   scene.add(fill);
-  const rim = (color, intensity, x, y, z) => {
-    const s = new SpotLight(color, intensity, 12, 0.7, 0.6, 1.2);
-    s.position.set(x, y, z);
-    s.target.position.set(0, 0.9, 0);
-    scene.add(s, s.target);
+  // Rims and the overhead pool as directional lights: same directions and colours as the accepted orbit page's
+  // spot and point lights, without per-pixel cone and distance falloff (fewer, cheaper lights).
+  const dir = (color, intensity, x, y, z) => {
+    const d = new DirectionalLight(color, intensity);
+    d.position.set(x, y - 0.9, z);
+    scene.add(d);
   };
-  rim(0xe8d2a0, 2.0, -1.6, 1.6, -3.6);
-  rim(0x8aa6c8, 1.5, 2.0, 1.1, -3.4);
-  const pool = new PointLight(0xf0e6d0, 0.55, 10, 1.6);
-  pool.position.set(0.2, 3.4, 0.4);
-  scene.add(pool);
+  dir(0xe8d2a0, RIM_SCALE * 2.0, -1.6, 1.6, -3.6);
+  dir(0x8aa6c8, RIM_SCALE * 1.5, 2.0, 1.1, -3.4);
+  dir(0xf0e6d0, POOL_SCALE * 0.55, 0.2, 3.4, 0.4);
 }
 
 function neutralStudio(renderer, scene) {
@@ -124,8 +128,8 @@ export async function mountRobotViewer(host, robot, {alt, still = false, onReady
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = cfg.tone;
   renderer.toneMappingExposure = cfg.exposure;
-  const coarse = window.matchMedia('(pointer: coarse)').matches;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2));
+  // Pixel ratio capped at 1.5: the stage is small, and 2x costs ~1.8x the fragment work for little visible gain.
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_DPR));
 
   const scene = new Scene();
   if (cfg.studio === 'prime') primeStudio(renderer, scene);
@@ -240,10 +244,15 @@ export async function mountRobotViewer(host, robot, {alt, still = false, onReady
   let running = false;
   let frame = 0;
   let last = performance.now();
+  let renders = 0;
+  canvas.robotRenders = () => renders; // read-only probe: renders so far
   const swayStart = performance.now();
   const loop = (now) => {
     frame = 0;
     if (!visible || document.hidden) { running = false; return; }
+    const active = hovered || dragging || manualYaw !== null || engaged > 0.02;
+    // Idle sway: at most 30 renders a second. Interaction runs at the display rate.
+    if (!active && now - last < IDLE_FRAME_MS - 2) { frame = requestAnimationFrame(loop); return; }
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     if (manualYaw !== null && !dragging && now - lastInput > RESUME_AFTER) manualYaw = null;
@@ -258,6 +267,9 @@ export async function mountRobotViewer(host, robot, {alt, still = false, onReady
     for (const g of glow) g.m.emissiveIntensity = g.base * (1 + 0.6 * engaged);
     place();
     renderer.render(scene, camera);
+    renders++;
+    // Nothing moving (reduced motion, no input, view settled): stop until the next input. Render on demand.
+    if (!active && cfg.sway === 0 && Math.abs(wrap(goalYaw - yaw)) < 0.05 && Math.abs(pitch) < 0.05) { running = false; return; }
     frame = requestAnimationFrame(loop);
   };
   function wake() {
@@ -271,7 +283,7 @@ export async function mountRobotViewer(host, robot, {alt, still = false, onReady
   io.observe(host);
   const onVis = () => { if (!document.hidden) wake(); };
   document.addEventListener('visibilitychange', onVis);
-  const ro = new ResizeObserver(() => { fit(); place(); renderer.render(scene, camera); });
+  const ro = new ResizeObserver(() => { fit(); place(); renderer.render(scene, camera); renders++; });
   ro.observe(host);
   canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); onFail?.(new Error('context lost')); });
 
