@@ -210,7 +210,7 @@ function robotAuto3D(reduce) {
 }
 
 // Download size of each 3D model (model, textures and the shared viewer code), shown on slow links.
-const ROBOT_3D_SIZE = {prime: '2 MB', nova: '1.8 MB'};
+const ROBOT_3D_SIZE = {prime: '1.7 MB', nova: '1.8 MB'};
 
 function useRobot3D(robot, frame, reduce, alt, name) {
   const [want3D, setWant3D] = useState(false); // load the 3D viewer
