@@ -44,7 +44,7 @@ const FOV = 26;
 const FOOT_BAND = 0.04; // the lowest 4% of the model counts as the feet when finding how far the toes reach
 const RESUME_AFTER = 2500; // ms after the last drag or key
 const KEY_STEP = 15;
-const MAX_DPR = 1.5;
+const MAX_DPR = 2;
 const RIM_SCALE = 0.19; // spot (decay 1.2, about 4 m from the chest) as directional: 1 / 4^1.2
 const POOL_SCALE = 0.17; // point (decay 1.6, about 3 m above): 1 / 3^1.6
 const IDLE_FRAME_MS = 1000 / 30; // the slow idle sway needs no more than 30 renders a second
@@ -64,7 +64,7 @@ function primeStudio(renderer, scene) {
   box(4, 0.3, 0.3, 0x7a9cc0, 1.5, 0.8, -5);
   box(12, 0.2, 12, 0x101820, 0, -0.5, 0);
   scene.environment = pmrem.fromScene(env, 0.04).texture;
-  scene.environmentIntensity = 1.4;
+  scene.environmentIntensity = 2.0;
   env.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
   pmrem.dispose();
 
@@ -72,7 +72,7 @@ function primeStudio(renderer, scene) {
   const key = new DirectionalLight(0xfff2e0, 2.4);
   key.position.set(-3.2, 4.6, 3.6);
   scene.add(key);
-  const fill = new DirectionalLight(0xb8c8e8, 0.7);
+  const fill = new DirectionalLight(0xb8c8e8, 0.5);
   fill.position.set(4.2, 2.4, 3.0);
   scene.add(fill);
   // Rims and the overhead pool as directional lights: same directions and colours as the accepted orbit page's
@@ -138,7 +138,8 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = cfg.tone;
   renderer.toneMappingExposure = cfg.exposure;
-  // Pixel ratio capped at 1.5: the stage is small, and 2x costs ~1.8x the fragment work for little visible gain.
+  // Pixel ratio capped at 2 (was 1.5): GAD measured Prime at 0.79x the hero's edge sharpness; at 2 my check gives 0.97x.
+  // Cost: ~1.8x fragment work on 2x screens only; frames still render on demand and idle is capped at 30 fps.
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_DPR));
 
   const scene = new Scene();
