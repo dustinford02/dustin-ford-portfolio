@@ -50,7 +50,7 @@ const FOV = 26;
 const FOOT_BAND = 0.04; // the lowest 4% of the model counts as the feet when finding how far the toes reach
 const RESUME_AFTER = 2500; // ms after the last drag or key
 const KEY_STEP = 15;
-const MAX_DPR = 1.5;
+const MAX_DPR = 2;
 const RIM_SCALE = 0.19; // spot (decay 1.2, about 4 m from the chest) as directional: 1 / 4^1.2
 const POOL_SCALE = 0.17; // point (decay 1.6, about 3 m above): 1 / 3^1.6
 const IDLE_FRAME_MS = 1000 / 30; // the slow idle sway needs no more than 30 renders a second
@@ -69,10 +69,13 @@ const PRIME_LIGHT = {
   exposure: 1.15,
   env: 0.85,
   goldEnv: 0.85,
-  lens: 1.15,
-  visor: 1.15,
+  chromeEnv: 2.2,
+  lens: 2.05,
+  visor: 3.2,
   lightScale: 0.5,
 };
+// Hover brightens the lens and visor. Kept small so the 3× rest glow does not clip to white.
+const GLOW_BOOST = 0.25;
 
 // three's Cache.add and Cache.get do nothing until this is set, so a preload would be downloaded again by the loader.
 Cache.enabled = true;
@@ -81,13 +84,18 @@ Cache.enabled = true;
 // Chrome comes from the room environment. Lens and visor emissive start from the authored strength.
 function tunePrime(model, renderer, light) {
   const aniso = renderer.capabilities.getMaxAnisotropy();
-  const tuned = {gold: [], lens: [], visor: []};
+  const tuned = {gold: [], lens: [], visor: [], body: []};
   model.traverse((object) => {
     if (!object.isMesh) return;
     for (const material of [].concat(object.material)) {
       if (material.name === 'PrimeShoulderPlate_Gold') {
         material.envMapIntensity = light.goldEnv;
         tuned.gold.push(material);
+      } else if (material.name === 'PrimeBody') {
+        // The body metalness map is the chrome. Navy plates and the gold stripe are other materials.
+        // Under SwiftShader this intensity does not move pixels; a hardware environment can still use it.
+        material.envMapIntensity = light.chromeEnv;
+        tuned.body.push(material);
       } else if (material.name === 'PrimeChestLens') {
         const authored = material.emissiveIntensity ?? 0.3;
         material.emissiveIntensity = authored * light.lens;
@@ -347,39 +355,6 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
   place();
   // Read-only probes for automated checks: current view angle in degrees (0 = facing the visitor) and renders so far.
   canvas.robotYaw = () => yaw;
-  // The lighting sweep calls this. It is not a control on the page.
-  canvas.robotCalibrate = (patch = {}) => {
-    if (patch.tone && TONE_MAP[patch.tone]) renderer.toneMapping = TONE_MAP[patch.tone];
-    if (patch.exposure != null) renderer.toneMappingExposure = patch.exposure;
-    if (patch.env != null) scene.environmentIntensity = patch.env;
-    if (patch.lightScale != null && primeLights) {
-      for (const item of primeLights) item.light.intensity = item.base * patch.lightScale;
-    }
-    if (patch.goldEnv != null && tuned) for (const material of tuned.gold) material.envMapIntensity = patch.goldEnv;
-    const scaleEmissive = (list, factor) => {
-      if (!tuned || factor == null) return;
-      for (const item of list) {
-        item.material.emissiveIntensity = item.authored * factor;
-        const glowItem = glow.find((entry) => entry.m === item.material);
-        if (glowItem) glowItem.base = item.material.emissiveIntensity;
-      }
-    };
-    scaleEmissive(tuned?.lens, patch.lens);
-    scaleEmissive(tuned?.visor, patch.visor);
-    renderer.render(scene, camera);
-  };
-  canvas.robotPixels = () => {
-    renderer.render(scene, camera);
-    const gl = renderer.getContext();
-    const width = gl.drawingBufferWidth;
-    const height = gl.drawingBufferHeight;
-    const pixels = new Uint8Array(width * height * 4);
-    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-    const data = new Uint8ClampedArray(width * height * 4);
-    const row = width * 4;
-    for (let y = 0; y < height; y++) data.set(pixels.subarray((height - 1 - y) * row, (height - y) * row), y * row);
-    return {width, height, data};
-  };
 
   let hovered = false;
   let px = 0;
@@ -451,7 +426,140 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
     wake();
   };
   const swayStart = performance.now();
-  const setGlow = (level) => { for (const g of glow) g.m.emissiveIntensity = g.base * (1 + 0.6 * level); };
+  const setGlow = (level) => { for (const g of glow) g.m.emissiveIntensity = g.base * (1 + GLOW_BOOST * level); };
+  // Measurement probes. Vite removes this block from the production bundle.
+  if (import.meta.env.DEV) {
+    const screenRect = (object) => {
+      const box = new Box3().setFromObject(object);
+      if (box.isEmpty()) return null;
+      const width = renderer.getContext().drawingBufferWidth;
+      const height = renderer.getContext().drawingBufferHeight;
+      const corner = new Vector3();
+      let x0 = Infinity;
+      let y0 = Infinity;
+      let x1 = -Infinity;
+      let y1 = -Infinity;
+      for (const x of [box.min.x, box.max.x]) {
+        for (const y of [box.min.y, box.max.y]) {
+          for (const z of [box.min.z, box.max.z]) {
+            corner.set(x, y, z).project(camera);
+            const sx = (corner.x * 0.5 + 0.5) * width;
+            const sy = (-corner.y * 0.5 + 0.5) * height;
+            if (sx < x0) x0 = sx;
+            if (sy < y0) y0 = sy;
+            if (sx > x1) x1 = sx;
+            if (sy > y1) y1 = sy;
+          }
+        }
+      }
+      if (!Number.isFinite(x0)) return null;
+      return {x0: Math.floor(x0), y0: Math.floor(y0), x1: Math.ceil(x1), y1: Math.ceil(y1)};
+    };
+    const unionRect = (objects) => {
+      let rect = null;
+      for (const object of objects) {
+        const next = screenRect(object);
+        if (!next) continue;
+        if (!rect) rect = next;
+        else {
+          rect.x0 = Math.min(rect.x0, next.x0);
+          rect.y0 = Math.min(rect.y0, next.y0);
+          rect.x1 = Math.max(rect.x1, next.x1);
+          rect.y1 = Math.max(rect.y1, next.y1);
+        }
+      }
+      return rect;
+    };
+    canvas.robotCalibrate = (patch = {}) => {
+      if (patch.tone && TONE_MAP[patch.tone]) renderer.toneMapping = TONE_MAP[patch.tone];
+      if (patch.exposure != null) renderer.toneMappingExposure = patch.exposure;
+      if (patch.env != null) scene.environmentIntensity = patch.env;
+      if (patch.lightScale != null && primeLights) {
+        for (const item of primeLights) item.light.intensity = item.base * patch.lightScale;
+      }
+      if (patch.goldEnv != null && tuned) for (const material of tuned.gold) material.envMapIntensity = patch.goldEnv;
+      if (patch.chromeEnv != null && tuned) for (const material of tuned.body) material.envMapIntensity = patch.chromeEnv;
+      if (patch.bodyRoughness != null && tuned) for (const material of tuned.body) material.roughness = patch.bodyRoughness;
+      const scaleEmissive = (list, factor) => {
+        if (!tuned || factor == null) return;
+        for (const item of list) {
+          item.material.emissiveIntensity = item.authored * factor;
+          const glowItem = glow.find((entry) => entry.m === item.material);
+          if (glowItem) glowItem.base = item.material.emissiveIntensity;
+        }
+      };
+      scaleEmissive(tuned?.lens, patch.lens);
+      scaleEmissive(tuned?.visor, patch.visor);
+      if (patch.pixelRatio != null) {
+        renderer.setPixelRatio(patch.pixelRatio);
+        fit();
+      }
+      if (patch.glow != null) setGlow(patch.glow);
+      place();
+      renderer.render(scene, camera);
+    };
+    canvas.robotRegions = () => {
+      place();
+      camera.updateMatrixWorld();
+      const visor = [];
+      const lens = [];
+      model.traverse((object) => {
+        if (!object.isMesh) return;
+        if (object.name === 'HeadLightBand') visor.push(object);
+        if ([].concat(object.material).some((material) => material?.name === 'PrimeChestLens')) lens.push(object);
+      });
+      const gl = renderer.getContext();
+      return {visor: unionRect(visor), lens: unionRect(lens), width: gl.drawingBufferWidth, height: gl.drawingBufferHeight};
+    };
+    const readFrame = () => {
+      const gl = renderer.getContext();
+      const width = gl.drawingBufferWidth;
+      const height = gl.drawingBufferHeight;
+      const pixels = new Uint8Array(width * height * 4);
+      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      const data = new Uint8ClampedArray(width * height * 4);
+      const row = width * 4;
+      for (let y = 0; y < height; y++) data.set(pixels.subarray((height - 1 - y) * row, (height - y) * row), y * row);
+      return {width, height, data};
+    };
+    const renderMask = (match) => {
+      const meshes = [];
+      scene.traverse((object) => { if (object.isMesh) meshes.push(object); });
+      const white = new MeshBasicMaterial({color: 0xffffff, toneMapped: false});
+      const saved = meshes.map((object) => ({object, visible: object.visible, material: object.material}));
+      for (const object of meshes) {
+        const names = [].concat(object.material).map((material) => material?.name);
+        const hit = match(object, names);
+        object.visible = hit;
+        if (hit) object.material = white;
+      }
+      renderer.render(scene, camera);
+      const frame = readFrame();
+      for (const item of saved) {
+        item.object.visible = item.visible;
+        item.object.material = item.material;
+      }
+      white.dispose();
+      const bits = new Uint8Array(frame.width * frame.height);
+      let n = 0;
+      for (let i = 0; i < bits.length; i++) {
+        if (frame.data[i * 4 + 3] > 16 && frame.data[i * 4] > 16) { bits[i] = 1; n++; }
+      }
+      return {bits, n, width: frame.width, height: frame.height};
+    };
+    canvas.robotPixels = () => {
+      place();
+      const visor = renderMask((object, names) => object.name === 'HeadLightBand' || names.includes('PrimeHeadBand'));
+      const lens = renderMask((object, names) => names.includes('PrimeChestLens'));
+      renderer.render(scene, camera);
+      const frame = readFrame();
+      frame.visorMask = visor.bits;
+      frame.lensMask = lens.bits;
+      frame.visorN = visor.n;
+      frame.lensN = lens.n;
+      return frame;
+    };
+  }
   const loop = (now) => {
     frame = 0;
     if (!visible || document.hidden) { running = false; return; }

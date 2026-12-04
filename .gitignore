@@ -6,4 +6,5 @@ dist/
 .dev.vars
 .dev.vars.*
 *.log
+tools/prime-light-sweep.json
 worker-configuration.d.ts
