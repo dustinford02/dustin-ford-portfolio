@@ -139,7 +139,10 @@ h1, .professional h1 { font: 700 42px/1.04 var(--font-display); letter-spacing: 
 /* The 3D view is framed like the stills (robot-viewer.js fit()): body --fig-h tall, front of the feet on the stage bottom just above the gold ring. */
 /* The canvas runs 16px below the stage, over the gold ring, so turned feet are drawn on the ring instead of being cut off. */
 .prime-card.is-live, .bay-stage.is-live { overflow: visible; }
-.prime-card .view-3d, .bay-stage .view-3d { position: absolute; z-index: 3; top: 8px; right: 8px; min-height: 44px; padding: 10px 14px; font-size: 14px; }
+.view-3d { position: absolute; z-index: 3; top: 8px; right: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: calc(100% - 16px); }
+.pedestal .view-3d .btn { margin: 0; align-self: auto; min-height: 44px; padding: 10px 14px; font-size: 14px; }
+.pedestal .view-3d .btn[aria-disabled="true"] { cursor: progress; opacity: 0.8; }
+.view-3d-note { margin: 0; padding: 6px 10px; border-radius: 8px; background: #0b1426; color: #e3e9f5; font-size: 14px; line-height: 1.4; text-align: right; }
 .vera-figure { position: absolute; z-index: 1; left: 50%; bottom: 14px; width: calc(var(--fig-h) * 110 / 224); height: var(--fig-h); margin: 0; transform: translateX(-50%); }
 .vera-mark { display: block; width: 100%; height: 100%; overflow: visible; }
 .vera-stand { opacity: 0.82; }

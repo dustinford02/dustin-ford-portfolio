@@ -184,13 +184,10 @@ const PRIME_ALT = 'Quest Prime, a navy blue armored figure with gold trim, a whi
 
 // 3D loads by itself only where it will run well: a fine pointer and a wide screen, WebGL2, no data saver,
 // not a slow link, enough memory, and no reduced-motion preference. Elsewhere the approved still stays and a
-// "View in 3D" button loads the model on request.
+// "View in 3D" button loads the model on request (on a slow link or with data saver, the button shows the size).
 let webgl2Probe; // checked once per page
-function robot3DSupported() {
+function robotWebGL2() {
   if (typeof window === 'undefined') return false;
-  const net = navigator.connection;
-  if (net?.saveData || /(^|-)2g|3g/.test(net?.effectiveType || '')) return false;
-  if (navigator.deviceMemory && navigator.deviceMemory < 4) return false;
   if (webgl2Probe === undefined) {
     const gl = document.createElement('canvas').getContext('webgl2');
     webgl2Probe = !!gl;
@@ -199,28 +196,42 @@ function robot3DSupported() {
   return webgl2Probe;
 }
 
+function robotSlowLink() {
+  const net = typeof navigator === 'undefined' ? null : navigator.connection;
+  return !!(net?.saveData || /(^|-)2g|3g/.test(net?.effectiveType || ''));
+}
+
 function robotAuto3D(reduce) {
   if (reduce || typeof window === 'undefined') return false;
   // Read the preference here too: child effects run before RobotBay's effect sets its reduce state.
   if (window.matchMedia('(prefers-reduced-motion: reduce), (max-width: 699px), (pointer: coarse)').matches) return false;
-  return robot3DSupported();
+  if (robotSlowLink() || (navigator.deviceMemory && navigator.deviceMemory < 4)) return false;
+  return robotWebGL2();
 }
+
+// Download size of each 3D model (model, textures and the shared viewer code), shown on slow links.
+const ROBOT_3D_SIZE = {prime: '2 MB', nova: '1.8 MB'};
 
 function useRobot3D(robot, frame, reduce, alt, name) {
   const [want3D, setWant3D] = useState(false); // load the 3D viewer
-  const [offer, setOffer] = useState(false); // show the "View in 3D" button
+  const [attempt, setAttempt] = useState(0); // bumps on retry so the loader runs again
+  const [offer, setOffer] = useState(false); // the visitor can ask for 3D (WebGL2 is there)
   const [live, setLive] = useState(false); // 3D is on screen
-  const focusOnReady = useRef(false); // the visitor asked for 3D with the button
+  const [failed, setFailed] = useState(false); // the last load failed
+  const [asked, setAsked] = useState(false); // the visitor asked for 3D with the button
+  const focusOnReady = useRef(false);
+  const focusButton = useRef(false);
+  const buttonRef = useRef(null);
   useEffect(() => {
     if (robotAuto3D(reduce)) setWant3D(true);
-    else setOffer(robot3DSupported());
+    else setOffer(robotWebGL2());
   }, [reduce]);
   useEffect(() => {
     const node = frame.current;
     if (!node || !want3D) return undefined;
     let stop = false;
     let dispose = () => {};
-    const fail = () => { if (!stop) { setLive(false); setOffer(false); } };
+    const fail = () => { if (!stop) { setLive(false); setWant3D(false); setFailed(true); setOffer(robotWebGL2()); } };
     // The browser dropped the WebGL context: the viewer has already cleaned up. Show the still and offer 3D again.
     const lost = () => { if (!stop) { setLive(false); setWant3D(false); setOffer(true); } };
     const observer = new IntersectionObserver((entries) => {
@@ -247,10 +258,46 @@ function useRobot3D(robot, frame, reduce, alt, name) {
       observer.disconnect();
       dispose();
     };
-  }, [want3D]);
-  const button = offer && !want3D ? (
-    <button type="button" className="btn btn-agent view-3d" onClick={() => { focusOnReady.current = true; setOffer(false); setWant3D(true); }}>View {name} in 3D</button>
-  ) : null;
+  }, [want3D, attempt]);
+  // After "Show photo", put focus back on the "View in 3D" button.
+  useEffect(() => {
+    if (focusButton.current && buttonRef.current) { focusButton.current = false; buttonRef.current.focus({preventScroll: true}); }
+  });
+  const loading = want3D && !live && asked;
+  const load = () => {
+    if (loading) return;
+    focusOnReady.current = true;
+    setAsked(true);
+    setFailed(false);
+    setWant3D(true);
+    setAttempt((n) => n + 1);
+  };
+  const showPhoto = () => {
+    focusButton.current = true;
+    setLive(false);
+    setWant3D(false);
+  };
+  const size = robotSlowLink() ? ` (${ROBOT_3D_SIZE[robot]})` : '';
+  let button = null;
+  if (live && asked) {
+    button = <div className="view-3d"><button type="button" className="btn btn-agent" onClick={showPhoto}>Show photo</button></div>;
+  } else if (offer && (!want3D || loading)) {
+    button = (
+      <div className="view-3d">
+        <button
+          type="button"
+          ref={buttonRef}
+          className="btn btn-agent"
+          aria-disabled={loading ? 'true' : undefined}
+          aria-busy={loading ? 'true' : undefined}
+          onClick={load}
+        >
+          {loading ? 'Loading 3D…' : failed ? 'Try 3D again' : `View ${name} in 3D${size}`}
+        </button>
+        {failed && !loading ? <p className="view-3d-note" role="status">3D did not load. The photo stays.</p> : null}
+      </div>
+    );
+  }
   return {live, button};
 }
 
