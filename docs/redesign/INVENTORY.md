@@ -91,7 +91,7 @@ The homepage is the entire live site. Sections, in order, from `Home` in `src/Ap
 | Contact | `contact` | LinkedIn only, plus the résumé-on-LinkedIn line | Live |
 | Footer | none | "Dustin S. Ford · Project leader, Navy veteran, lifelong learner" and LinkedIn | Live |
 
-Hero sentence, quoted from `src/App.jsx`: "I'm Dustin S. Ford. I spent over 20 years in the Navy, finishing as Chief Air Traffic Controller, and I have 15+ years leading people, projects and training across military and civilian work."
+Live intro in `src/App.jsx`: "Over 20 years of military service, U.S. Navy 2002 to 2022. 15+ years in DoD operations, training and IT projects." The 15+ years wording is from the RSM ledger.
 
 There is no separate professional homepage and no separate personal homepage.
 

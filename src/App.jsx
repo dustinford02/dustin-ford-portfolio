@@ -126,7 +126,7 @@ function Professional() {
         <p className="kicker">01 · Professional</p>
         {/* DRAFT headline, pending Dustin's OK. */}
         <h1>Complex missions, kept on course.</h1>
-        <p className="lede">Over 20 years of military service, U.S. Navy 2002 to 2022. 15+ years leading people, projects and training.</p>
+        <p className="lede">Over 20 years of military service, U.S. Navy 2002 to 2022. 15+ years in DoD operations, training and IT projects.</p>
         <div className="pro-grid">
           <div>
             <h2 className="block-label">Career timeline</h2>
