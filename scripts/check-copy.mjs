@@ -29,6 +29,9 @@ const needles = [
   {label: 'I am NOVA', re: /I am NOVA/},
   {label: 'threat map line', re: /That big wall is the threat map/},
   {label: 'speech bubble', re: /speech bubble/i},
+  {label: 'rejected Prime drawing', re: /qfPlate|qfLeg|qfGold/},
+  {label: 'rejected NOVA drawing', re: /nfBody|nfGlowBand/},
+  {label: 'rejected VERA drawing', re: /vfHalo|vfCore/},
 ];
 
 async function files(dir) {
@@ -56,12 +59,11 @@ for (const file of await files(root)) {
   if (govcio && /<h3>\s*Project Manager\s*<\/h3>/.test(govcio[0])) {
     hits.push(`${path.relative(root, file)}: GovCIO card heading is Project Manager`);
   }
-  if (text.includes('Quest Prime') && text.includes('<svg')) {
-    const ids = ['prime-body', 'prime-visor', 'prime-core', 'prime-head', 'nova-body', 'nova-lightband', 'nova-arm-r', 'nova-fingertip', 'nova-chest-lens', 'vera-outer-ring', 'vera-inner-orbit', 'vera-core'];
-    for (const id of ids) {
-      if (!text.includes(`id="${id}"`)) hits.push(`${path.relative(root, file)}: missing robot group ${id}`);
-    }
-    if (/<svg\b[^>]*>[\s\S]*?<text\b/i.test(text)) hits.push(`${path.relative(root, file)}: text inside an SVG`);
+  if (text.includes('id="prime-body"') || text.includes('id="nova-body"') || text.includes('id="vera-core"')) {
+    hits.push(`${path.relative(root, file)}: robot drawing is on the page`);
+  }
+  if (text.includes('prime-hero-transparent')) {
+    hits.push(`${path.relative(root, file)}: Prime image is on the page`);
   }
 }
 async function pdfsUnder(dir) {

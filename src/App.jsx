@@ -1,7 +1,4 @@
-import {useEffect, useRef, useState} from 'react';
-import primeSvg from './assets/robots/prime.svg?raw';
-import novaSvg from './assets/robots/nova.svg?raw';
-import veraSvg from './assets/robots/vera.svg?raw';
+import {useEffect, useState} from 'react';
 
 const LINKEDIN = 'https://www.linkedin.com/in/dustin-s-ford/';
 const STARC = 'https://dustinford02.github.io/starc-secplus/';
@@ -182,73 +179,7 @@ function Professional() {
   );
 }
 
-const ROBOTS = [
-  {
-    id: 'prime',
-    svg: primeSvg,
-    label: 'Quest Prime, a navy and gold robot with a white visor and a cyan chest core.',
-  },
-  {
-    id: 'nova',
-    svg: novaSvg,
-    label: 'NOVA, an azure figure with a gold light band and a chest lens.',
-  },
-  {
-    id: 'vera',
-    svg: veraSvg,
-    label: 'VERA, concentric rings around a pale core.',
-  },
-];
-
-function RobotStage({id, svg, label}) {
-  const ref = useRef(null);
-  const seen = useRef(false);
-  function play() {
-    const stage = ref.current;
-    if (!stage || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    stage.classList.remove('is-signature');
-    void stage.offsetWidth;
-    stage.classList.add('is-signature');
-  }
-  useEffect(() => {
-    const stage = ref.current;
-    if (!stage || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-    const observer = new IntersectionObserver((entries) => {
-      if (seen.current || !entries.some((entry) => entry.isIntersecting)) return;
-      seen.current = true;
-      play();
-      observer.disconnect();
-    }, {threshold: 0.55});
-    observer.observe(stage);
-    return () => observer.disconnect();
-  }, []);
-  return (
-    <button
-      ref={ref}
-      className={`stage bot bot-${id}`}
-      type="button"
-      aria-label={label}
-      onClick={play}
-      onAnimationEnd={(event) => {
-        if (event.animationName === 'nova-project') return;
-        if (['visor-sweep', 'nova-gesture', 'vera-ripple'].includes(event.animationName)) {
-          event.currentTarget.classList.remove('is-signature');
-        }
-      }}
-    >
-      {id === 'prime' ? (
-        <>
-          <span className="aim aim-l" aria-hidden="true" />
-          <span className="aim aim-r" aria-hidden="true" />
-        </>
-      ) : null}
-      <span className="bot-figure" dangerouslySetInnerHTML={{__html: svg}} />
-    </button>
-  );
-}
-
 function Lab() {
-  const figures = Object.fromEntries(ROBOTS.map((robot) => [robot.id, robot]));
   return (
     <section id="lab" className="lab" role="tabpanel" aria-labelledby="tab-lab" tabIndex={-1}>
       <div className="wrap">
@@ -260,7 +191,7 @@ function Lab() {
         <p className="lede">Independent research and prototypes, kept separate from professional work. Each card states what runs today.</p>
         <div className="agents">
           <article className="agent is-feat" style={{'--sig': 'var(--agent-prime)'}}>
-            <RobotStage {...figures.prime} />
+            <div className="stage" aria-hidden="true" />
             <div className="agent-body">
               <Chip kind="prototype" tone="lab" word="In progress" pulse />
               <h3 className="agent-name">Quest Prime</h3>
@@ -269,7 +200,7 @@ function Lab() {
             </div>
           </article>
           <article className="agent" style={{'--sig': 'var(--agent-nova)'}}>
-            <RobotStage {...figures.nova} />
+            <div className="stage" aria-hidden="true" />
             <div className="agent-body">
               <Chip kind="demo" tone="lab" suffix="Scripted on web" pulse />
               <h3 className="agent-name">NOVA</h3>
@@ -278,7 +209,7 @@ function Lab() {
             </div>
           </article>
           <article className="agent" style={{'--sig': 'var(--agent-vera)'}}>
-            <RobotStage {...figures.vera} />
+            <div className="stage" aria-hidden="true" />
             <div className="agent-body">
               <Chip kind="demo" tone="lab" suffix="Scripted on web" pulse />
               <h3 className="agent-name">VERA</h3>

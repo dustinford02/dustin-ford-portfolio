@@ -121,25 +121,7 @@ h1, .professional h1 { font: 700 42px/1.04 var(--font-display); letter-spacing: 
 .agents { display: grid; gap: 24px; margin-top: 32px; }
 .agent { display: flex; flex-direction: column; background: var(--lab-panel); border: 1px solid var(--lab-line); border-radius: 20px; overflow: hidden; transition: transform 160ms var(--ease), border-color 160ms var(--ease); }
 .agent.is-feat { border: 1.5px solid var(--sig); }
-.stage { position: relative; height: 300px; display: grid; place-items: center; overflow: hidden; background: var(--lab-stage); }
-.bot { width: 100%; cursor: pointer; }
-.bot:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--lab-focus); }
-.bot-figure { display: grid; place-items: center; height: 100%; pointer-events: none; }
-.bot-figure svg { height: 260px; width: auto; overflow: visible; }
-.bot-vera .bot-figure svg { height: 220px; }
-.aim { position: absolute; top: 0; bottom: 0; width: 50%; z-index: 1; }
-.aim-l { left: 0; }
-.aim-r { right: 0; }
-#prime-head, #nova-arm-r, #nova-body, #vera-outer-ring, #vera-inner-orbit, #vera-core { transform-box: fill-box; transform-origin: center; }
-#prime-head { transform-origin: center bottom; }
-#nova-arm-r { transform-origin: center top; }
-#prime-core { opacity: 0.85; }
-#nova-lightband { opacity: 1; }
-#nova-fingertip { opacity: 0.4; }
-#vera-core { opacity: 0.82; }
-#vera-outer-ring circle:last-child { opacity: 0; transform-box: fill-box; transform-origin: center; }
-#nova-chest-lens circle:last-child { opacity: 0; transform-box: fill-box; transform-origin: center; }
-#prime-visor rect:last-child { opacity: 0; transform-box: fill-box; transform-origin: left center; }
+.stage { position: relative; height: 300px; background: var(--lab-stage); }
 .agent-body { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; flex: 1; padding: 24px; }
 .agent-name { color: var(--sig); font: 700 28px/1.1 var(--font-display); }
 .agent-body p { color: var(--lab-text-sec); font-size: 15px; line-height: 1.5; }
@@ -164,8 +146,6 @@ h1, .professional h1 { font: 700 42px/1.04 var(--font-display); letter-spacing: 
   .tl h3 { font-size: 20px; }
   .agent-name { font-size: 30px; }
   .stage { height: 340px; }
-  .bot-figure svg { height: 300px; }
-  .bot-vera .bot-figure svg { height: 250px; }
   .agents { grid-template-columns: repeat(3, 1fr); }
   .projects { grid-template-columns: 1fr 1fr; }
   .proj { grid-template-columns: 260px 1fr; align-items: center; }
@@ -182,60 +162,14 @@ h1, .professional h1 { font: 700 42px/1.04 var(--font-display); letter-spacing: 
   .switch { margin-left: auto; }
 }
 
-.bot-prime:hover #prime-head,
-.bot-prime:focus-visible #prime-head,
-.bot-prime:focus-within #prime-head,
-.bot-prime:has(.aim-l:hover) #prime-head { transform: rotate(-6deg); }
-.bot-prime:has(.aim-r:hover) #prime-head { transform: rotate(6deg); }
-.bot-nova:hover #nova-arm-r,
-.bot-nova:focus-visible #nova-arm-r,
-.bot-nova:focus-within #nova-arm-r { transform: rotate(-28deg); }
-.bot-nova:hover #nova-fingertip,
-.bot-nova:focus-visible #nova-fingertip,
-.bot-nova:focus-within #nova-fingertip { opacity: 1; filter: drop-shadow(0 0 8px #3fc8ff); }
-.bot-vera:hover #vera-core,
-.bot-vera:focus-visible #vera-core,
-.bot-vera:focus-within #vera-core { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
   .fade-up { animation: fade-up 240ms var(--ease) both; }
   .cred:hover, .tl:hover, .agent:hover, .proj:hover { transform: translateY(-2px); }
   .is-pulse .chip-icon { animation: pulse 2000ms ease-in-out infinite; }
-  .bot-prime .bot-figure { animation: prime-float 4s ease-in-out infinite; }
-  #prime-core { animation: prime-core 4s ease-in-out infinite; }
-  #prime-head, #nova-arm-r, #nova-fingertip { transition: transform 160ms var(--ease), opacity 160ms var(--ease), filter 160ms var(--ease); }
-  .bot-nova .bot-figure { transform-origin: center bottom; animation: nova-shift 5s ease-in-out infinite; }
-  #nova-lightband { animation: nova-band 3s ease-in-out infinite; }
-  #vera-outer-ring { animation: vera-spin 20s linear infinite; }
-  #vera-inner-orbit { animation: vera-spin-rev 30s linear infinite; }
-  .bot-vera:hover #vera-outer-ring,
-  .bot-vera:focus-visible #vera-outer-ring,
-  .bot-vera:focus-within #vera-outer-ring,
-  .bot-vera:hover #vera-inner-orbit,
-  .bot-vera:focus-visible #vera-inner-orbit,
-  .bot-vera:focus-within #vera-inner-orbit { animation-duration: 8s; }
-  .bot-vera:hover #vera-core,
-  .bot-vera:focus-visible #vera-core,
-  .bot-vera:focus-within #vera-core { animation: vera-bright 1.2s ease-out 1; }
-  .bot-prime.is-signature #prime-visor rect:last-child { animation: visor-sweep 1.2s linear; }
-  .bot-nova.is-signature #nova-arm-r { animation: nova-gesture 2s ease-in-out; }
-  .bot-nova.is-signature #nova-chest-lens circle:last-child { animation: nova-project 2s ease-out; }
-  .bot-vera.is-signature #vera-outer-ring circle:last-child { animation: vera-ripple 1s ease-out; }
 }
 @keyframes fade-up { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
-@keyframes prime-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
-@keyframes prime-core { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
-@keyframes nova-shift { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
-@keyframes nova-band { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
-@keyframes nova-gesture { 0% { transform: rotate(0deg); } 25% { transform: rotate(-34deg); } 50% { transform: rotate(-8deg); } 75% { transform: rotate(-34deg); } 100% { transform: rotate(0deg); } }
-@keyframes nova-project { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(640%, -360%); opacity: 0; } }
-@keyframes vera-spin { to { transform: rotate(360deg); } }
-@keyframes vera-spin-rev { to { transform: rotate(-360deg); } }
-@keyframes vera-bright { 0%, 100% { filter: brightness(1); } 45% { filter: brightness(1.35); } }
-@keyframes vera-ripple { 0% { transform: scale(1); opacity: 0; } 20% { opacity: 0.9; } 100% { transform: scale(1.22); opacity: 0; } }
-@keyframes visor-sweep { 0% { transform: translateX(0); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { transform: translateX(327%); opacity: 0; } }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
-  #nova-lightband { opacity: 1; }
 }
