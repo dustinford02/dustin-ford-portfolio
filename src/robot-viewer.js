@@ -18,7 +18,7 @@
 // the bottom edge of the stage, which sits on the gold floor ring.
 import {
   Box3, Cache, CanvasTexture, Color, DirectionalLight, HemisphereLight,
-  ACESFilmicToneMapping, AgXToneMapping, LinearFilter, LinearMipmapLinearFilter, MathUtils, Mesh, MeshBasicMaterial,
+  LinearFilter, LinearMipmapLinearFilter, MathUtils, Mesh, MeshBasicMaterial,
   NeutralToneMapping, PMREMGenerator, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, Vector3, WebGLRenderer,
 } from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -56,25 +56,19 @@ const POOL_SCALE = 0.17; // point (decay 1.6, about 3 m above): 1 / 3^1.6
 const IDLE_FRAME_MS = 1000 / 30; // the slow idle sway needs no more than 30 renders a second
 const VISOR_HEIGHT = 0.821; // HeadLightBand local Y is the visor height; 0.0274 H -> the hero's 0.0225 H
 
-const TONE_MAP = {
-  neutral: NeutralToneMapping,
-  aces: ACESFilmicToneMapping,
-  agx: AgXToneMapping,
-};
-
-// Prime lighting. The sweep in tools/measure-prime-light.mjs overwrites these once it has a winner.
+// Prime lighting, checked with tools/measure-prime-light.mjs against the hero still.
 // lightScale multiplies the direct lights so they do not stack on top of the room environment.
+// Visor rest emissive is about 2.1× and the lens about 2.3× the authored strength.
 const PRIME_LIGHT = {
-  tone: 'neutral',
   exposure: 1.15,
   env: 0.85,
-  goldEnv: 0.85,
-  chromeEnv: 2.2,
-  lens: 2.05,
-  visor: 3.2,
+  chromeEnv: 1,
+  chromeRoughness: 0.35,
+  lens: 2.1,
+  visor: 2.1,
   lightScale: 0.5,
 };
-// Hover brightens the lens and visor. Kept small so the 3× rest glow does not clip to white.
+// Hover brightens the lens and visor without pushing either mask to white.
 const GLOW_BOOST = 0.25;
 
 // three's Cache.add and Cache.get do nothing until this is set, so a preload would be downloaded again by the loader.
@@ -82,19 +76,19 @@ Cache.enabled = true;
 
 // Prime-only. Gold albedo stays the authored stripe colour so the gold area does not grow.
 // Chrome comes from the room environment. Lens and visor emissive start from the authored strength.
-function tunePrime(model, renderer, light) {
+function tunePrime(model, renderer, light, envMap) {
   const aniso = renderer.capabilities.getMaxAnisotropy();
-  const tuned = {gold: [], lens: [], visor: [], body: []};
+  const tuned = {lens: [], visor: [], body: []};
   model.traverse((object) => {
     if (!object.isMesh) return;
     for (const material of [].concat(object.material)) {
-      if (material.name === 'PrimeShoulderPlate_Gold') {
-        material.envMapIntensity = light.goldEnv;
-        tuned.gold.push(material);
-      } else if (material.name === 'PrimeBody') {
-        // The body metalness map is the chrome. Navy plates and the gold stripe are other materials.
-        // Under SwiftShader this intensity does not move pixels; a hardware environment can still use it.
+      if (material.name === 'PrimeBody') {
+        // scene.environment ignores envMapIntensity in this three version. The PMREM map has to be
+        // assigned on the metal material itself. Navy plates and the gold stripe are left alone.
+        material.envMap = envMap;
         material.envMapIntensity = light.chromeEnv;
+        material.roughness = light.chromeRoughness;
+        material.needsUpdate = true;
         tuned.body.push(material);
       } else if (material.name === 'PrimeChestLens') {
         const authored = material.emissiveIntensity ?? 0.3;
@@ -225,9 +219,9 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
   }
   renderer.setClearColor(new Color(0x000000), 0);
   renderer.outputColorSpace = SRGBColorSpace;
-  renderer.toneMapping = robot === 'prime' ? TONE_MAP[PRIME_LIGHT.tone] : cfg.tone;
+  renderer.toneMapping = NeutralToneMapping;
   renderer.toneMappingExposure = robot === 'prime' ? PRIME_LIGHT.exposure : cfg.exposure;
-  // Pixel ratio capped at 1.5: the stage is small, and 2x costs ~1.8x the fragment work for little visible gain.
+  // Cap at 2. The stage is small; a higher ratio costs fill rate for little gain on a phone.
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_DPR));
 
   const scene = new Scene();
@@ -245,7 +239,7 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
     model = (await new GLTFLoader().loadAsync(cfg.model)).scene;
     releaseCache();
     releaseCache = () => {};
-    if (robot === 'prime') tuned = tunePrime(model, renderer, PRIME_LIGHT);
+    if (robot === 'prime') tuned = tunePrime(model, renderer, PRIME_LIGHT, scene.environment);
   } catch (error) {
     releaseCache();
     scene.environment?.dispose();
@@ -471,14 +465,17 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
       return rect;
     };
     canvas.robotCalibrate = (patch = {}) => {
-      if (patch.tone && TONE_MAP[patch.tone]) renderer.toneMapping = TONE_MAP[patch.tone];
       if (patch.exposure != null) renderer.toneMappingExposure = patch.exposure;
       if (patch.env != null) scene.environmentIntensity = patch.env;
       if (patch.lightScale != null && primeLights) {
         for (const item of primeLights) item.light.intensity = item.base * patch.lightScale;
       }
-      if (patch.goldEnv != null && tuned) for (const material of tuned.gold) material.envMapIntensity = patch.goldEnv;
-      if (patch.chromeEnv != null && tuned) for (const material of tuned.body) material.envMapIntensity = patch.chromeEnv;
+      if (patch.chromeEnv != null && tuned) {
+        for (const material of tuned.body) {
+          if (!material.envMap) material.envMap = scene.environment;
+          material.envMapIntensity = patch.chromeEnv;
+        }
+      }
       if (patch.bodyRoughness != null && tuned) for (const material of tuned.body) material.roughness = patch.bodyRoughness;
       const scaleEmissive = (list, factor) => {
         if (!tuned || factor == null) return;

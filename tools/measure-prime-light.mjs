@@ -102,46 +102,17 @@ export function scoreFigure(data, width, height, alphaMask, rects) {
     }
     return {mean: n ? sum / n : null, n, clip: n ? clip / n : null};
   };
-  // Hero still: the glowing strip, not a fixed fraction of the head (that landed on the jaw).
-  const heroBand = () => {
-    const rows = new Map();
-    for (const p of mask) {
-      const y = Math.floor(p.i / width);
-      const x = p.i % width;
-      if (y < y0 || y >= y0 + figH * 0.32) continue;
-      if (x < x0 + figW * 0.3 || x > x0 + figW * 0.7) continue;
-      const row = rows.get(y) || {sum: 0, n: 0};
-      row.sum += p.L;
-      row.n++;
-      rows.set(y, row);
-    }
-    let best = null;
-    for (const [y, row] of rows) {
-      if (row.n > 8 && (!best || row.sum / row.n > best.mean)) best = {y, mean: row.sum / row.n};
-    }
-    if (!best) return null;
-    const kept = mask.filter((p) => {
-      const y = Math.floor(p.i / width);
-      const x = p.i % width;
-      return Math.abs(y - best.y) <= 4 && x > x0 + figW * 0.25 && x < x0 + figW * 0.75 && p.L > best.mean * 0.85;
-    });
+  // Hand-placed on the still. The visor band is 0.035–0.057 of the figure; this window is the
+  // glowing core of that band (mean 206,198,178). The chest lens is centred at 0.221 H.
+  // A brightest-row / brightest-disk search landed on gold trim at about 0.17 H and 0.43 H.
+  const heroWindow = (box) => {
+    const kept = mask.filter((p) => inBand(p, box.y0, box.y1, box.x0, box.x1));
     if (!kept.length) return null;
-    return {L: mean(kept, 'L'), r: mean(kept, 'r'), g: mean(kept, 'g'), b: mean(kept, 'b')};
+    const clip = kept.filter((p) => p.r >= 250 && p.g >= 250 && p.b >= 250).length / kept.length;
+    return {L: mean(kept, 'L'), r: mean(kept, 'r'), g: mean(kept, 'g'), b: mean(kept, 'b'), n: kept.length, clip};
   };
-  const heroLens = () => {
-    const chest = mask.filter((p) => inBand(p, 0.28, 0.46, 0.32, 0.68));
-    if (!chest.length) return null;
-    const peak = chest.reduce((a, b) => (a.L > b.L ? a : b));
-    const px = peak.i % width;
-    const py = Math.floor(peak.i / width);
-    const disk = chest.filter((p) => {
-      const x = p.i % width;
-      const y = Math.floor(p.i / width);
-      return (x - px) ** 2 + (y - py) ** 2 < 18 ** 2 && p.L > peak.L * 0.72;
-    });
-    if (!disk.length) return null;
-    return {L: mean(disk, 'L'), r: mean(disk, 'r'), g: mean(disk, 'g'), b: mean(disk, 'b')};
-  };
+  const heroVisorBox = {x0: 0.50, x1: 0.62, y0: 0.036, y1: 0.044};
+  const heroLensBox = {x0: 0.63, x1: 0.71, y0: 0.216, y1: 0.228};
   const masked = (bits) => {
     if (!bits || bits.x0 != null) return null;
     let sum = 0;
@@ -165,10 +136,17 @@ export function scoreFigure(data, width, height, alphaMask, rects) {
     }
     return {mean: n ? sum / n : null, n, clip: n ? clip / n : null, r: n ? sumR / n : null, g: n ? sumG / n : null, b: n ? sumB / n : null};
   };
-  const visorRect = masked(rects?.visorMask) || (rects?.visor ? rectStats(rects.visor) : null);
-  const lensRect = masked(rects?.lensMask) || (rects?.lens ? rectStats(rects.lens) : null);
-  const onGlow = (p) => !!(rects?.visorMask?.[p.i] || rects?.lensMask?.[p.i]);
-  const spec = mask.filter((p) => p.L >= 185 && p.s < 0.2 && !(p.h >= 25 && p.h <= 48 && p.s > 0.25) && !inBand(p, 0.5, 0.72, 0, 0.28) && !inBand(p, 0.5, 0.72, 0.72, 1) && !onGlow(p));
+  const visorWin = heroWindow(heroVisorBox);
+  const lensWin = heroWindow(heroLensBox);
+  const inHeroGlow = (p) => inBand(p, heroVisorBox.y0, heroVisorBox.y1, heroVisorBox.x0, heroVisorBox.x1)
+    || inBand(p, heroLensBox.y0, heroLensBox.y1, heroLensBox.x0, heroLensBox.x1);
+  const onGlow = (p) => rects?.visorMask || rects?.lensMask
+    ? !!(rects?.visorMask?.[p.i] || rects?.lensMask?.[p.i])
+    : inHeroGlow(p);
+  // Metal parts only: low saturation, not the visor, lens, hands, or gold. Chrome is the bright
+  // low-saturation share of those pixels. On the still that share is about 12%.
+  const metal = mask.filter((p) => !onGlow(p) && !inBand(p, 0.5, 0.72, 0, 0.28) && !inBand(p, 0.5, 0.72, 0.72, 1) && !(p.h >= 25 && p.h <= 48 && p.v >= 0.4) && p.s < 0.35 && p.v > 0.15 && p.v < 0.98);
+  const spec = metal.filter((p) => p.L >= 148 && p.s < 0.2);
   let edge = 0;
   let edgeN = 0;
   const at = (x, y) => {
@@ -196,17 +174,17 @@ export function scoreFigure(data, width, height, alphaMask, rects) {
     goldN: gold.length,
     handClip: hand.length ? clipped.length / hand.length : 0,
     handN: hand.length,
-    visor: visorRect ? visorRect.mean : heroBand()?.L,
-    lens: lensRect ? lensRect.mean : heroLens()?.L,
-    visorRgb: visorRect ? [visorRect.r, visorRect.g, visorRect.b] : (heroBand() && [heroBand().r, heroBand().g, heroBand().b]),
-    lensRgb: lensRect ? [lensRect.r, lensRect.g, lensRect.b] : (heroLens() && [heroLens().r, heroLens().g, heroLens().b]),
-    visorN: visorRect?.n ?? null,
-    lensN: lensRect?.n ?? null,
-    visorClip: visorRect?.clip ?? null,
-    lensClip: lensRect?.clip ?? null,
+    visor: visorWin?.L,
+    lens: lensWin?.L,
+    visorRgb: visorWin && [visorWin.r, visorWin.g, visorWin.b],
+    lensRgb: lensWin && [lensWin.r, lensWin.g, lensWin.b],
+    visorN: visorWin?.n ?? null,
+    lensN: lensWin?.n ?? null,
+    visorClip: visorWin?.clip ?? null,
+    lensClip: lensWin?.clip ?? null,
     chromeN: spec.length,
     chromeLuma: spec.length ? mean(spec, 'L') : 0,
-    chromePct: spec.length / mask.length,
+    chromePct: metal.length ? spec.length / metal.length : 0,
     softness: edgeN ? edge / edgeN : 0,
   };
 }
@@ -350,7 +328,7 @@ const lines = [
   'Generated by `node tools/measure-prime-light.mjs`. Do not edit by hand.',
   'Hero file: `public/media/prime-three-quarter.png` (sha256 prefix ed4a684c).',
   'Live frame: 390 CSS px, reduced motion, SwiftShader, rest yaw, after View 3D.',
-  'Visor and lens are the mean colour of the HeadLightBand and PrimeChestLens mesh masks. The still uses the matching bright features.',
+  'Visor and lens use the same figure-relative boxes on the still and the render: visor y 0.036–0.044 H, x 0.50–0.62; lens centred at 0.221 H.',
   'Luma is 0.299R+0.587G+0.114B. Navy is hue 200–240. Gold is hue 25–48 and value at least 0.4.',
   '',
   '| setting | luma | sat | value | navy sat | navy hue | gold sat | gold value | hand clip | visor rgb | lens rgb | chrome % | softness |',
