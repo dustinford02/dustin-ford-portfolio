@@ -2,7 +2,7 @@
 
 Live site: [dustin-ford-portfolio.dustinford02.workers.dev](https://dustin-ford-portfolio.dustinford02.workers.dev/)
 
-A personal portfolio of programs, learning, and technology work, including the Operating BEAT framework, project write-ups, writing, and a résumé.
+A single-page portfolio: mission log, credentials, and personal projects.
 
 ## Local development
 
