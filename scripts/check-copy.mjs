@@ -23,6 +23,12 @@ const needles = [
   {label: 'adbe352', re: /adbe352/},
   {label: 'Status chips', re: /Status chips/},
   {label: 'Link check pending', re: /Link check pending/i},
+  {label: 'Beacon', re: /Beacon/},
+  {label: 'ask me', re: /ask me/i},
+  {label: 'Ask NOVA', re: /Ask NOVA/},
+  {label: 'I am NOVA', re: /I am NOVA/},
+  {label: 'threat map line', re: /That big wall is the threat map/},
+  {label: 'speech bubble', re: /speech bubble/i},
 ];
 
 async function files(dir) {
@@ -49,6 +55,13 @@ for (const file of await files(root)) {
   const govcio = text.match(/2023 – 2026[\s\S]{0,500}?<\/article>/);
   if (govcio && /<h3>\s*Project Manager\s*<\/h3>/.test(govcio[0])) {
     hits.push(`${path.relative(root, file)}: GovCIO card heading is Project Manager`);
+  }
+  if (text.includes('Quest Prime') && text.includes('<svg')) {
+    const ids = ['prime-body', 'prime-visor', 'prime-core', 'prime-head', 'nova-body', 'nova-lightband', 'nova-arm-r', 'nova-fingertip', 'nova-chest-lens', 'vera-outer-ring', 'vera-inner-orbit', 'vera-core'];
+    for (const id of ids) {
+      if (!text.includes(`id="${id}"`)) hits.push(`${path.relative(root, file)}: missing robot group ${id}`);
+    }
+    if (/<svg\b[^>]*>[\s\S]*?<text\b/i.test(text)) hits.push(`${path.relative(root, file)}: text inside an SVG`);
   }
 }
 async function pdfsUnder(dir) {
