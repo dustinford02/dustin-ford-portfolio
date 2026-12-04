@@ -321,7 +321,8 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
       if (manualYaw !== null) goalYaw = manualYaw;
       else if (hovered) { goalYaw = cfg.hoverYaw - px * cfg.follow * 2; goalPitch = py * 4; }
       else goalYaw = cfg.restYaw + cfg.sway * Math.sin(((now - swayStart) / 1000 / cfg.period) * Math.PI * 2);
-      yaw = dragging ? goalYaw : yaw + wrap(goalYaw - yaw) * (1 - Math.exp(-3 * dt));
+      // Shortest way round to the goal (wrapped difference), and the angle itself kept in -180..180.
+      yaw = wrap(dragging ? goalYaw : yaw + wrap(goalYaw - yaw) * (1 - Math.exp(-3 * dt)));
       pitch = ease(pitch, goalPitch, 3, dt);
       engaged = ease(engaged, hovered || dragging || manualYaw !== null ? 1 : 0, 4, dt);
     }
