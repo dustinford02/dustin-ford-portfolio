@@ -95,7 +95,9 @@ export function scoreFigure(data, width, height, alphaMask, rects) {
   };
   const torso = bandNavy(0.22, 0.42, 0.42, 0.70);
   const thigh = bandNavy(0.57, 0.72, 0.32, 0.70);
-  const helmetSilver = silverShare(0, 0.12, 0.40, 0.76, true);
+  // Helmet highlight: the bright dome, visor band excluded. L ≥ 134 is about 3.4% of that window on the still.
+  const helmetDome = mask.filter((p) => inBand(p, 0, 0.11, 0.40, 0.76) && !inBand(p, 0.028, 0.062, 0.46, 0.70));
+  const helmetHighlight = helmetDome.length ? helmetDome.filter((p) => p.L >= 134).length / helmetDome.length : 0;
   const shoulderSilver = silverShare(0.10, 0.18, 0.06, 0.96, false);
   const rectStats = (rect) => {
     if (!rect) return {mean: null, n: 0, clip: null};
@@ -197,7 +199,7 @@ export function scoreFigure(data, width, height, alphaMask, rects) {
     handN: hand.length,
     torsoSat: torso.sat,
     thighSat: thigh.sat,
-    helmetSilver: helmetSilver.pct,
+    helmetHighlight,
     shoulderSilver: shoulderSilver.pct,
     bodyLuma: bandLuma(0.18, 0.48),
     legLuma: bandLuma(0.55, 0.92),
@@ -235,7 +237,7 @@ function summarize(row) {
     handChannel: round(row.handChannel, 3),
     torsoSat: round(row.torsoSat),
     thighSat: round(row.thighSat),
-    helmetSilver: round(row.helmetSilver, 4),
+    helmetHighlight: round(row.helmetHighlight, 4),
     shoulderSilver: round(row.shoulderSilver, 4),
     bodyLuma: round(row.bodyLuma, 1),
     legLuma: round(row.legLuma, 1),
@@ -370,14 +372,14 @@ const lines = [
   'Visor and lens use the same figure-relative boxes on the still and the render: visor y 0.036–0.044 H, x 0.50–0.62; lens centred at 0.221 H.',
   'Luma is 0.299R+0.587G+0.114B. Navy is hue 200–240. Gold is hue 25–48 and value at least 0.4.',
   'Torso navy is y 0.22–0.42, x 0.42–0.70. Thigh navy is y 0.57–0.72, x 0.32–0.70.',
-  'Silver is L ≥ 180 and saturation under 0.18. Helmet is y 0–0.12, x 0.40–0.76, excluding the visor band. Shoulder is y 0.10–0.18.',
-  'Hand channel is the share of hand pixels with any channel at 250 or above. Glow is the hover boost.',
+  'Helmet highlight is L ≥ 134 on the dome (y 0–0.11, x 0.40–0.76) with the visor band excluded. Shoulder silver is L ≥ 180 and saturation under 0.18, y 0.10–0.18.',
+  'Hand channel is the share of hand pixels with any channel at 250 or above. Glow is the hover boost. Body luma is y 0.18–0.48.',
   '',
-  '| setting | luma | torso sat | thigh sat | helmet silver | shoulder silver | visor rgb | lens rgb | hand clip | hand channel | navy sat | gold sat | gold value | leg luma |',
-  '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
+  '| setting | luma | body luma | torso sat | thigh sat | helmet highlight | shoulder silver | visor rgb | lens rgb | hand channel | navy sat | gold sat | gold value |',
+  '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
 ];
 for (const row of table) {
-  lines.push(`| ${row.name} | ${row.luma} | ${row.torsoSat} | ${row.thighSat} | ${row.helmetSilver} | ${row.shoulderSilver} | ${rgb(row, 'visorRgb')} | ${rgb(row, 'lensRgb')} | ${row.handClip} | ${row.handChannel} | ${row.navySat} | ${row.goldSat} | ${row.goldValue} | ${row.legLuma} |`);
+  lines.push(`| ${row.name} | ${row.luma} | ${row.bodyLuma} | ${row.torsoSat} | ${row.thighSat} | ${row.helmetHighlight} | ${row.shoulderSilver} | ${rgb(row, 'visorRgb')} | ${rgb(row, 'lensRgb')} | ${row.handChannel} | ${row.navySat} | ${row.goldSat} | ${row.goldValue} |`);
 }
 if (tried.length) {
   lines.push('', '## Sweep, lowest cost first', '');

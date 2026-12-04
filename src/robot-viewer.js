@@ -59,13 +59,14 @@ const VISOR_HEIGHT = 0.821; // HeadLightBand local Y is the visor height; 0.0274
 // Prime lighting, checked with tools/measure-prime-light.mjs against the hero still.
 // lightScale multiplies the direct lights so they do not stack on top of the room environment.
 // Visor and lens rest emissive are both 2.1× the authored strength.
-// PrimeBody keeps the glTF roughness and metalness factors (1), so its metallicRoughness
-// texture decides where metal is. bodyEnv matches the room so the navy shell stays satin.
-// stripeEnv / stripeRoughness apply only to the gold pauldron stripes.
+// PrimeBody roughness is 0.4 so the helmet and chest keep a highlight. Metalness stays the
+// glTF factor (1) and the metallicRoughness texture still places the metal. bodyEnv matches
+// the room. stripeEnv / stripeRoughness apply only to the gold pauldron stripes.
 const PRIME_LIGHT = {
   exposure: 1.15,
   env: 0.85,
   bodyEnv: 0.85,
+  bodyRoughness: 0.4,
   stripeEnv: 1.8,
   stripeRoughness: 0.2,
   lens: 2.1,
@@ -88,9 +89,10 @@ function tunePrime(model, renderer, light, envMap) {
     for (const material of [].concat(object.material)) {
       if (material.name === 'PrimeBody') {
         // scene.environment ignores envMapIntensity in this three version, so the PMREM map is
-        // assigned here. Roughness and metalness stay at the glTF factors and the texture places the metal.
+        // assigned here. Roughness 0.4 restores the helmet highlight. Metalness stays the glTF factor.
         material.envMap = envMap;
         material.envMapIntensity = light.bodyEnv;
+        material.roughness = light.bodyRoughness;
         material.needsUpdate = true;
         tuned.body.push(material);
       } else if (material.name === 'PrimeShoulderPlate_Gold') {

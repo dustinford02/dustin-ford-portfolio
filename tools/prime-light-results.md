@@ -6,11 +6,11 @@ Live frame: 390 CSS px, reduced motion, SwiftShader, rest yaw, after View 3D.
 Visor and lens use the same figure-relative boxes on the still and the render: visor y 0.036–0.044 H, x 0.50–0.62; lens centred at 0.221 H.
 Luma is 0.299R+0.587G+0.114B. Navy is hue 200–240. Gold is hue 25–48 and value at least 0.4.
 Torso navy is y 0.22–0.42, x 0.42–0.70. Thigh navy is y 0.57–0.72, x 0.32–0.70.
-Silver is L ≥ 180 and saturation under 0.18. Helmet is y 0–0.12, x 0.40–0.76, excluding the visor band. Shoulder is y 0.10–0.18.
-Hand channel is the share of hand pixels with any channel at 250 or above. Glow is the hover boost.
+Helmet highlight is L ≥ 134 on the dome (y 0–0.11, x 0.40–0.76) with the visor band excluded. Shoulder silver is L ≥ 180 and saturation under 0.18, y 0.10–0.18.
+Hand channel is the share of hand pixels with any channel at 250 or above. Glow is the hover boost. Body luma is y 0.18–0.48.
 
-| setting | luma | torso sat | thigh sat | helmet silver | shoulder silver | visor rgb | lens rgb | hand clip | hand channel | navy sat | gold sat | gold value | leg luma |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| hero | 57.7 | 0.534 | 0.679 | 0.0002 | 0.0748 | 207,200,180 | 207,200,183 | 0 | 0 | 0.607 | 0.357 | 0.639 | 38.3 |
-| shipped | 59.9 | 0.608 | 0.694 | 0 | 0.0046 | 208,196,169 | 213,207,193 | 0 | 0 | 0.635 | 0.423 | 0.541 | 52.2 |
-| glow | 60 | 0.608 | 0.694 | 0 | 0.0046 | 215,203,175 | 220,214,199 | 0 | 0 | 0.635 | 0.423 | 0.541 | 52.2 |
+| setting | luma | body luma | torso sat | thigh sat | helmet highlight | shoulder silver | visor rgb | lens rgb | hand channel | navy sat | gold sat | gold value |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| hero | 57.7 | 59.6 | 0.534 | 0.679 | 0.0347 | 0.0748 | 207,200,180 | 207,200,183 | 0 | 0.607 | 0.357 | 0.639 |
+| shipped | 64.5 | 64.4 | 0.671 | 0.636 | 0.0336 | 0.0168 | 208,196,169 | 213,207,193 | 0 | 0.646 | 0.395 | 0.533 |
+| glow | 64.6 | 64.4 | 0.671 | 0.636 | 0.0336 | 0.0168 | 215,203,175 | 221,214,199 | 0 | 0.646 | 0.394 | 0.533 |
