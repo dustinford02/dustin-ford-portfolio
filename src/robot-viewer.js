@@ -1,7 +1,7 @@
 // Interactive 3D viewer for the Robot Bay (Quest Prime and NOVA). Lazy-loaded; each pedestal keeps its approved
 // still image as the poster and the fallback.
 //
-// Works under the site's current CSP with no header change:
+// Works under the site's current CSP. /media is revalidated so a glTF is not paired with a stale bin:
 // - the models are plain glTF (simplified and quantized at build time, KHR_mesh_quantization only; no meshopt or Draco
 //   compression), so no WebAssembly decoder runs (script-src 'self');
 // - the mesh buffer and every texture are separate same-origin files, so nothing is loaded through blob: URLs
@@ -11,12 +11,13 @@
 // Interaction: drag (or the arrow keys) to turn. At rest the view sways slowly around the model's rest angle and
 // never turns to the back. On hover the view eases toward the visitor and follows the pointer a little.
 // Reduced motion (prefers-reduced-motion: reduce, followed live): no sway, no hover tilt or pointer follow, no glow
-// ramp. A drag or key turn is followed, then the model snaps back to the front on one frame. No sway loop.
+// ramp. A pointer release snaps back to the front on the next frame, with no animation. Arrow keys keep the
+// turned angle until Reset or until the viewer is closed.
 //
 // Framing: the body is drawn --fig-h CSS pixels tall (the same height the stills use) with the front of the feet on
 // the bottom edge of the stage, which sits on the gold floor ring.
 import {
-  AmbientLight, Box3, BoxGeometry, CanvasTexture, Color, DirectionalLight, HemisphereLight,
+  Box3, Cache, CanvasTexture, Color, DirectionalLight, HemisphereLight,
   LinearFilter, LinearMipmapLinearFilter, MathUtils, Mesh, MeshBasicMaterial, NeutralToneMapping, PMREMGenerator,
   PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, Vector3, WebGLRenderer,
 } from 'three';
@@ -25,8 +26,8 @@ import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.j
 
 // Quest Prime: the build's own Prime (rev3A body, PrimeShoulderPlates_C_v11c, forearm bars, visor band and chest lens)
 // exported from Unity in the hero pose (idle, arms at rest) and baked for the web. Same studio as the orbit page accepted
-// on 2026-12-03 (warm key, cool fill, rims, studio reflections); neutral tone mapping and exposure tuned against the
-// hero still ed4a684c (navy saturation, visor and lens colour).
+// on 2026-12-03 (warm key, cool fill, rims, a room environment for reflections). Neutral tone mapping and exposure
+// are set so the chrome and the visor and lens read. Navy hue is the authored colour.
 // NOVA: the Meshy "Azure Automaton", simplified in d324afa from 163,513 triangles to 73,579. Not the original
 // mesh unchanged. Lit like model-viewer's neutral default, with no viewer-side recolor.
 // Prime's still is the fallback. On a wide screen the 3D model replaces it. Viewer-side tuning (gold stripes,
@@ -35,7 +36,7 @@ const ROBOTS = {
   prime: {
     model: '/media/robots/prime/prime.gltf',
     restYaw: -32, sway: 14, period: 10, hoverYaw: -12, follow: 10,
-    tone: NeutralToneMapping, exposure: 2.2, studio: 'prime', glow: true,
+    tone: NeutralToneMapping, exposure: 2.45, studio: 'prime', glow: true,
   },
   nova: {
     model: '/media/robots/nova/nova.gltf',
@@ -52,44 +53,20 @@ const RIM_SCALE = 0.19; // spot (decay 1.2, about 4 m from the chest) as directi
 const POOL_SCALE = 0.17; // point (decay 1.6, about 3 m above): 1 / 3^1.6
 const IDLE_FRAME_MS = 1000 / 30; // the slow idle sway needs no more than 30 renders a second
 const VISOR_HEIGHT = 0.821; // HeadLightBand local Y is the visor height; 0.0274 H -> the hero's 0.0225 H
-const MIP_BIAS = -0.7; // sharper Prime textures at the pedestal size; no extra image bytes
 
-// Prime-only likeness trims on the Unity export. The navy body colour stays as baked. Gold keeps a metallic
-// response, with the albedo lifted so the pauldron stripes read bright gold instead of a black mirror.
+// Prime-only. Gold albedo stays the authored stripe colour so the gold area does not grow.
+// Chrome comes from the room environment. Lens and visor emissive are lifted a step.
 function tunePrime(model, renderer) {
   const aniso = renderer.capabilities.getMaxAnisotropy();
-  const sharpen = (chunk, sample) => chunk.replaceAll(
-    `texture2D( ${sample}, v${sample === 'map' ? 'Map' : 'NormalMap'}Uv )`,
-    `texture2D( ${sample}, v${sample === 'map' ? 'Map' : 'NormalMap'}Uv, ${MIP_BIAS.toFixed(2)} )`,
-  );
   model.traverse((object) => {
     if (!object.isMesh) return;
     for (const material of [].concat(object.material)) {
       if (material.name === 'PrimeShoulderPlate_Gold') {
-        material.color.setRGB(0.72, 0.48, 0.16);
-        material.metalness = 0.74;
-        material.roughness = 0.32;
-        material.envMapIntensity = 1.65;
-      } else if (material.name === 'PrimeBody') {
-        // A little more reflection for the highlights. The navy mix below holds the torso in the
-        // 0.60-0.62 saturation band; gold texels (red above blue) are left alone.
-        material.envMapIntensity = 1.2;
-        material.customProgramCacheKey = () => 'prime-sharp';
-        material.onBeforeCompile = (shader) => {
-          shader.fragmentShader = sharpen(sharpen(shader.fragmentShader, 'map'), 'normalMap').replace(
-            '#include <color_fragment>',
-            `#include <color_fragment>
-            {
-              vec3 primed = diffuseColor.rgb;
-              float maxc = max(primed.r, max(primed.g, primed.b));
-              float minc = min(primed.r, min(primed.g, primed.b));
-              if (primed.b > primed.r && primed.b > primed.g && maxc - minc > 0.015) {
-                float luma = dot(primed, vec3(0.2126, 0.7152, 0.0722));
-                diffuseColor.rgb = mix(vec3(luma), primed, 0.86);
-              }
-            }`,
-          );
-        };
+        material.envMapIntensity = 1.35;
+      } else if (material.name === 'PrimeChestLens') {
+        material.emissiveIntensity = (material.emissiveIntensity ?? 0.3) * 1.55;
+      } else if (material.name === 'PrimeHeadBand') {
+        material.emissiveIntensity = (material.emissiveIntensity ?? 0.3) * 1.45;
       }
       for (const key of ['map', 'normalMap', 'metalnessMap', 'roughnessMap', 'aoMap', 'emissiveMap']) {
         const tex = material[key];
@@ -99,29 +76,16 @@ function tunePrime(model, renderer) {
         tex.anisotropy = aniso;
         tex.needsUpdate = true;
       }
-      material.needsUpdate = true;
     }
   });
 }
 
 function primeStudio(renderer, scene) {
   const pmrem = new PMREMGenerator(renderer);
-  const env = new Scene();
-  env.add(new AmbientLight(0x1a2230, 0.4));
-  const box = (w, h, d, color, x, y, z) => {
-    const m = new Mesh(new BoxGeometry(w, h, d), new MeshBasicMaterial({color}));
-    m.position.set(x, y, z);
-    env.add(m);
-  };
-  box(8, 0.4, 8, 0xfff1dc, -2, 6, 2);
-  box(0.4, 5, 6, 0x8aa4c8, 5.5, 2, 1);
-  box(4, 0.3, 0.3, 0xe8c888, -1, 1.2, -5);
-  box(4, 0.3, 0.3, 0x7a9cc0, 1.5, 0.8, -5);
-  box(12, 0.2, 12, 0x101820, 0, -0.5, 0);
-  scene.environment = pmrem.fromScene(env, 0.04).texture;
-  // Stronger studio reflections lift Prime's highlights without a second light. NOVA keeps her own room.
-  scene.environmentIntensity = 1.4;
-  env.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+  const room = new RoomEnvironment();
+  scene.environment = pmrem.fromScene(room, 0.04).texture;
+  scene.environmentIntensity = 1.25;
+  room.dispose?.();
   pmrem.dispose();
 
   scene.add(new HemisphereLight(0xb7c4d8, 0x1a1814, 0.35));
@@ -174,49 +138,33 @@ function contactShadow(size, center) {
 const ease = (current, goal, rate, dt) => current + (goal - current) * (1 - Math.exp(-rate * dt));
 const wrap = (deg) => ((((deg + 180) % 360) + 360) % 360) - 180;
 
-// three.js logs this on every context loss, including the one we trigger while disposing.
-let contextLogs = 0;
-let baseConsoleLog = null;
-function holdContextLog() {
-  if (contextLogs === 0) {
-    baseConsoleLog = console.log;
-    console.log = (...args) => {
-      if (args[0] === 'THREE.WebGLRenderer: Context Lost.') return;
-      baseConsoleLog.apply(console, args);
-    };
-  }
-  contextLogs += 1;
-  return () => {
-    contextLogs -= 1;
-    if (contextLogs === 0 && baseConsoleLog) console.log = baseConsoleLog;
-  };
-}
-
-// FileLoader calls fetch() with a Request that has no signal. While a model is loading, attach the caller's
-// AbortSignal to fetches for that robot so Cancel stops the glTF, buffer and textures.
-const modelFetches = new Set();
-let baseFetch = null;
-function watchModelFetch(signal, marker) {
-  const job = {signal, marker};
-  modelFetches.add(job);
-  if (!baseFetch) {
-    baseFetch = globalThis.fetch.bind(globalThis);
-    globalThis.fetch = (input, init) => {
-      const url = typeof input === 'string' ? input : input?.url || '';
-      const job = [...modelFetches].find((item) => url.includes(item.marker));
-      if (!job) return baseFetch(input, init);
-      if (job.signal.aborted) return Promise.reject(new DOMException('Aborted', 'AbortError'));
-      if (input instanceof Request) return baseFetch(new Request(input, {signal: job.signal}));
-      return baseFetch(input, {...(init || {}), signal: job.signal});
-    };
-  }
-  return () => {
-    modelFetches.delete(job);
-    if (modelFetches.size === 0 && baseFetch) {
-      globalThis.fetch = baseFetch;
-      baseFetch = null;
+// Download the glTF, its bin and its images with one AbortSignal, then hand three a cache hit so its
+// own loaders do not start a second fetch. Nothing here replaces window.fetch.
+async function preloadModel(url, signal) {
+  const gltfURL = new URL(url, window.location.href);
+  const directory = new URL('./', gltfURL);
+  const response = await fetch(gltfURL.href, {signal, credentials: 'same-origin'});
+  if (!response.ok) throw new Error(`${response.status} ${gltfURL.pathname}`);
+  const bytes = await response.arrayBuffer();
+  const json = JSON.parse(new TextDecoder().decode(bytes));
+  const cached = [gltfURL.pathname];
+  Cache.add(gltfURL.pathname, bytes);
+  const files = [];
+  for (const buffer of json.buffers || []) if (buffer.uri && !buffer.uri.startsWith('data:')) files.push(buffer.uri);
+  for (const image of json.images || []) if (image.uri && !image.uri.startsWith('data:')) files.push(image.uri);
+  await Promise.all(files.map(async (uri) => {
+    const fileURL = new URL(uri, directory);
+    const file = await fetch(fileURL.href, {signal, credentials: 'same-origin'});
+    if (!file.ok) throw new Error(`${file.status} ${fileURL.pathname}`);
+    if (/\.webp($|\?)/i.test(uri)) {
+      const bitmap = await createImageBitmap(await file.blob(), {colorSpaceConversion: 'none'});
+      Cache.add(fileURL.pathname, bitmap);
+    } else {
+      Cache.add(fileURL.pathname, await file.arrayBuffer());
     }
-  };
+    cached.push(fileURL.pathname);
+  }));
+  return () => { for (const key of cached) Cache.remove(key); };
 }
 
 export async function mountRobotViewer(host, robot, {alt, still: startStill = false, signal, onReady, onFail, onLost} = {}) {
@@ -247,23 +195,22 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
   else neutralStudio(renderer, scene);
   const camera = new PerspectiveCamera(FOV, 1, 0.05, 60);
 
-  const releaseLog = holdContextLog();
   let model;
-  const unwatch = watchModelFetch(signal || new AbortController().signal, `/media/robots/${robot}/`);
+  let releaseCache = () => {};
   try {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    releaseCache = await preloadModel(cfg.model, signal);
     model = (await new GLTFLoader().loadAsync(cfg.model)).scene;
+    releaseCache();
+    releaseCache = () => {};
     if (robot === 'prime') tunePrime(model, renderer);
   } catch (error) {
-    unwatch();
-    releaseLog();
+    releaseCache();
     scene.environment?.dispose();
-    renderer.forceContextLoss();
     renderer.dispose();
     if (error?.name !== 'AbortError') onFail?.(error);
     return () => {};
   }
-  unwatch();
   // Stand the model on y = 0 so the contact shadow and the framing match for every robot.
   const raw = new Box3().setFromObject(model);
   model.position.y -= raw.min.y;
@@ -277,22 +224,33 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
   // How far the feet reach toward the camera at the rest angle, so the front of the feet (not the turning axis)
   // lands on the stage's bottom edge. At other angles the toes may reach a little further; the canvas runs a strip
   // below the stage (over the gold ring) so they are drawn there instead of being cut off.
-  let footReach = 0;
+  const footPoints = [];
   {
     const v = new Vector3();
     const top = size.y * FOOT_BAND;
-    const rest = MathUtils.degToRad(cfg.restYaw);
-    const sx = Math.sin(rest);
-    const sz = Math.cos(rest);
     model.traverse((o) => {
       const pos = o.isMesh && o.geometry.attributes.position;
       if (!pos) return;
       for (let i = 0; i < pos.count; i++) {
         v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
-        if (v.y <= top) footReach = Math.max(footReach, (v.x - center.x) * sx + (v.z - center.z) * sz);
+        if (v.y <= top) footPoints.push({x: v.x - center.x, y: v.y, z: v.z - center.z});
       }
     });
   }
+  // The sole is not flat: a toe can be the furthest point and still sit above the floor. The camera
+  // height is the one that puts the lowest of those points on the stage's bottom edge.
+  const eyeAt = (yawRad) => {
+    const s = Math.sin(yawRad);
+    const c = Math.cos(yawRad);
+    let best = Infinity;
+    for (let i = 0; i < footPoints.length; i++) {
+      const p = footPoints[i];
+      const forward = p.x * s + p.z * c;
+      const e = p.y + plant * (distance - forward);
+      if (e < best) best = e;
+    }
+    return Number.isFinite(best) ? Math.max(0, best) : 0;
+  };
   // After the foot bounds, so the camera and the 2–3 px ground gap stay as fitted.
   const band = model.getObjectByName('HeadLightBand');
   if (band) band.scale.y *= VISOR_HEIGHT;
@@ -310,6 +268,7 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
 
   let distance = 5;
   let eye = 1; // camera height above the floor
+  let plant = 1; // vHalf * edge, so the current foot reach stays on the bottom edge
   const fit = () => {
     const w = canvas.clientWidth || host.clientWidth || 1;
     const h = canvas.clientHeight || host.clientHeight || 1;
@@ -321,9 +280,10 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
     // variable, fall back to 12% headroom.
     const figure = parseFloat(getComputedStyle(host).getPropertyValue('--fig-h')) || (h - below) / 1.12;
     distance = (size.y * h) / (Math.min(figure, h) * 2 * vHalf);
-    // Level camera, raised so the floor point under the front of the feet sits on the stage's bottom edge.
+    // Level camera. plant is reused every frame so the feet stay down as the sway changes which toe is forward.
     const edge = 1 - (2 * below) / h; // that edge, in view units below the centre line
-    eye = Math.max(0, distance - footReach) * vHalf * edge;
+    plant = vHalf * edge;
+    eye = eyeAt(MathUtils.degToRad(yaw));
     camera.near = distance / 50;
     camera.far = distance * 10;
     camera.updateProjectionMatrix();
@@ -335,6 +295,7 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
   const side = new Vector3();
   const place = () => {
     const y = MathUtils.degToRad(yaw);
+    eye = eyeAt(y);
     camera.position.set(center.x + Math.sin(y) * distance, eye, center.z + Math.cos(y) * distance);
     look.set(center.x, eye, center.z);
     if (pitch !== 0) {
@@ -359,7 +320,6 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
   let dragging = false;
   let dragX = 0;
   let manualYaw = null; // set while the visitor has turned the model
-  let keysHeld = false;
   let lastInput = -Infinity;
   let engaged = 0;
   const onEnter = () => { hovered = true; wake(); };
@@ -383,25 +343,21 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
     canvas.setPointerCapture?.(event.pointerId);
     wake();
   };
+  let snapFront = false;
   const onUp = (event) => {
     if (!dragging) return;
     dragging = false;
     lastInput = performance.now();
     // A touch has no pointerleave, so the hover flag would block sway after the finger lifts.
     if (!event || event.pointerType !== 'mouse') { hovered = false; px = 0; py = 0; }
+    if (still) snapFront = true;
     wake();
   };
   const onKey = (event) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
-    keysHeld = true;
     manualYaw = wrap((manualYaw ?? yaw) + (event.key === 'ArrowLeft' ? KEY_STEP : -KEY_STEP));
     lastInput = performance.now();
-    wake();
-  };
-  const onKeyUp = (event) => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    keysHeld = false;
     wake();
   };
   // Hover follows the canvas, not the whole pedestal, so the View in 3D button is not a hover.
@@ -413,7 +369,6 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointercancel', onUp);
   canvas.addEventListener('keydown', onKey);
-  canvas.addEventListener('keyup', onKeyUp);
 
   let visible = true;
   let running = false;
@@ -421,8 +376,13 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
   let last = performance.now();
   let renders = 0;
   let disposed = false;
-  let lost = false;
   canvas.robotRenders = () => renders;
+  canvas.robotReset = () => {
+    manualYaw = null;
+    yaw = cfg.restYaw;
+    pitch = 0;
+    wake();
+  };
   const swayStart = performance.now();
   const setGlow = (level) => { for (const g of glow) g.m.emissiveIntensity = g.base * (1 + 0.6 * level); };
   const loop = (now) => {
@@ -434,13 +394,12 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     if (still) {
-      // Reduced motion: follow a drag or a held key, then snap back to the front. One frame, no sway loop.
-      if (dragging || keysHeld) {
-        if (manualYaw !== null) yaw = manualYaw;
-      } else {
+      // Pointer release snaps to the front on this frame. Arrow keys keep manualYaw.
+      if (snapFront && !dragging) {
+        snapFront = false;
         manualYaw = null;
         yaw = cfg.restYaw;
-      }
+      } else if (manualYaw !== null) yaw = manualYaw;
       pitch = 0;
       engaged = 0;
     } else {
@@ -504,9 +463,7 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
     canvas.removeEventListener('pointerup', onUp);
     canvas.removeEventListener('pointercancel', onUp);
     canvas.removeEventListener('keydown', onKey);
-    canvas.removeEventListener('keyup', onKeyUp);
     canvas.removeEventListener('webglcontextlost', onContextLost);
-    releaseLog();
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
     scene.traverse((o) => {
@@ -518,14 +475,13 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
       }
     });
     scene.environment?.dispose();
-    if (!lost) renderer.forceContextLoss();
     renderer.dispose();
     canvas.remove();
   };
   // The browser can drop the WebGL context (GPU reset, too many contexts). Tear the viewer down and let the page
   // show the still again.
-  function onContextLost() {
-    lost = true;
+  function onContextLost(event) {
+    event.preventDefault();
     dispose();
     onLost?.();
   }
