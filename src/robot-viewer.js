@@ -1,7 +1,7 @@
 // Interactive 3D viewer for the Robot Bay (Quest Prime and NOVA). Lazy-loaded; each pedestal keeps its approved
 // still image as the poster and the fallback.
 //
-// Works under the site's current CSP with no header change:
+// Works under the site's current CSP. /media is revalidated so a glTF is not paired with a stale bin:
 // - the models are plain glTF (simplified and quantized at build time, KHR_mesh_quantization only; no meshopt or Draco
 //   compression), so no WebAssembly decoder runs (script-src 'self');
 // - the mesh buffer and every texture are separate same-origin files, so nothing is loaded through blob: URLs
@@ -12,11 +12,12 @@
 // never turns to the back. On hover the view eases toward the visitor and follows the pointer a little.
 // Reduced motion (prefers-reduced-motion: reduce, followed live): no sway, no hover tilt or pointer follow, no glow
 // ramp, and no swing back to rest; the model turns only on drag or keys and stays where the visitor leaves it.
+// The Reset button (App.jsx) calls canvas.robotReset() to bring it back to the rest angle.
 //
 // Framing: the body is drawn --fig-h CSS pixels tall (the same height the stills use) with the front of the feet on
 // the bottom edge of the stage, which sits on the gold floor ring.
 import {
-  AmbientLight, Box3, BoxGeometry, CanvasTexture, Color, DirectionalLight, HemisphereLight,
+  AmbientLight, Box3, BoxGeometry, Cache, CanvasTexture, Color, DirectionalLight, HemisphereLight,
   MathUtils, Mesh, MeshBasicMaterial, NeutralToneMapping, PMREMGenerator, PerspectiveCamera, PlaneGeometry,
   SRGBColorSpace, Scene, Vector3, WebGLRenderer,
 } from 'three';
@@ -118,7 +119,39 @@ function contactShadow(size, center) {
 const ease = (current, goal, rate, dt) => current + (goal - current) * (1 - Math.exp(-rate * dt));
 const wrap = (deg) => ((((deg + 180) % 360) + 360) % 360) - 180;
 
-export async function mountRobotViewer(host, robot, {alt, still: startStill = false, onReady, onFail, onLost} = {}) {
+// three's Cache.add and Cache.get do nothing until this is set, so a preload would be downloaded again by the loader.
+Cache.enabled = true;
+
+// Download the glTF, its bin and its images with one AbortSignal. Cache.enabled is set above, so three's
+// own loaders read these bytes instead of fetching them again. Nothing here replaces window.fetch.
+async function preloadModel(url, signal) {
+  const gltfURL = new URL(url, window.location.href);
+  const directory = new URL('./', gltfURL);
+  const response = await fetch(gltfURL.href, {signal, credentials: 'same-origin'});
+  if (!response.ok) throw new Error(`${response.status} ${gltfURL.pathname}`);
+  const bytes = await response.arrayBuffer();
+  const json = JSON.parse(new TextDecoder().decode(bytes));
+  const cached = [gltfURL.pathname];
+  Cache.add(gltfURL.pathname, bytes);
+  const files = [];
+  for (const buffer of json.buffers || []) if (buffer.uri && !buffer.uri.startsWith('data:')) files.push(buffer.uri);
+  for (const image of json.images || []) if (image.uri && !image.uri.startsWith('data:')) files.push(image.uri);
+  await Promise.all(files.map(async (uri) => {
+    const fileURL = new URL(uri, directory);
+    const file = await fetch(fileURL.href, {signal, credentials: 'same-origin'});
+    if (!file.ok) throw new Error(`${file.status} ${fileURL.pathname}`);
+    if (/\.webp($|\?)/i.test(uri)) {
+      const bitmap = await createImageBitmap(await file.blob(), {colorSpaceConversion: 'none'});
+      Cache.add(fileURL.pathname, bitmap);
+    } else {
+      Cache.add(fileURL.pathname, await file.arrayBuffer());
+    }
+    cached.push(fileURL.pathname);
+  }));
+  return () => { for (const key of cached) Cache.remove(key); };
+}
+
+export async function mountRobotViewer(host, robot, {alt, still: startStill = false, signal, onReady, onFail, onLost} = {}) {
   const cfg = ROBOTS[robot];
   let still = startStill;
   const canvas = document.createElement('canvas');
@@ -147,13 +180,19 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
   const camera = new PerspectiveCamera(FOV, 1, 0.05, 60);
 
   let model;
+  let releaseCache = () => {};
   try {
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    releaseCache = await preloadModel(cfg.model, signal);
     model = (await new GLTFLoader().loadAsync(cfg.model)).scene;
+    releaseCache();
+    releaseCache = () => {};
   } catch (error) {
+    releaseCache();
     scene.environment?.dispose();
     renderer.forceContextLoss();
     renderer.dispose();
-    onFail?.(error);
+    if (error?.name !== 'AbortError') onFail?.(error);
     return () => {};
   }
   // Stand the model on y = 0 so the contact shadow and the framing match for every robot.
@@ -271,10 +310,12 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
     canvas.setPointerCapture?.(event.pointerId);
     wake();
   };
-  const onUp = () => {
+  const onUp = (event) => {
     if (!dragging) return;
     dragging = false;
     lastInput = performance.now();
+    // A touch has no pointerleave, so the hover flag would block sway after the finger lifts.
+    if (!event || event.pointerType !== 'mouse') { hovered = false; px = 0; py = 0; }
     wake();
   };
   const onKey = (event) => {
@@ -284,15 +325,15 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
     lastInput = performance.now();
     wake();
   };
-  host.addEventListener('pointerenter', onEnter);
-  host.addEventListener('pointerleave', onLeave);
-  host.addEventListener('pointermove', onMove);
+  // Hover follows the canvas, not the whole pedestal, so the View in 3D button is not a hover.
+  // Focus does not count as hover: after a touch load the canvas is focused and sway should start.
+  canvas.addEventListener('pointerenter', onEnter);
+  canvas.addEventListener('pointerleave', onLeave);
+  canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointercancel', onUp);
   canvas.addEventListener('keydown', onKey);
-  canvas.addEventListener('focus', onEnter);
-  canvas.addEventListener('blur', onLeave);
 
   let visible = true;
   let running = false;
@@ -302,6 +343,12 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
   let disposed = false;
   let lost = false;
   canvas.robotRenders = () => renders;
+  canvas.robotReset = () => {
+    manualYaw = null;
+    yaw = cfg.restYaw;
+    pitch = 0;
+    wake();
+  };
   const swayStart = performance.now();
   const setGlow = (level) => { for (const g of glow) g.m.emissiveIntensity = g.base * (1 + 0.6 * level); };
   const loop = (now) => {
@@ -371,9 +418,13 @@ export async function mountRobotViewer(host, robot, {alt, still: startStill = fa
     ro.disconnect();
     document.removeEventListener('visibilitychange', onVis);
     motionQuery?.removeEventListener?.('change', onMotion);
-    host.removeEventListener('pointerenter', onEnter);
-    host.removeEventListener('pointerleave', onLeave);
-    host.removeEventListener('pointermove', onMove);
+    canvas.removeEventListener('pointerenter', onEnter);
+    canvas.removeEventListener('pointerleave', onLeave);
+    canvas.removeEventListener('pointermove', onMove);
+    canvas.removeEventListener('pointerdown', onDown);
+    canvas.removeEventListener('pointerup', onUp);
+    canvas.removeEventListener('pointercancel', onUp);
+    canvas.removeEventListener('keydown', onKey);
     canvas.removeEventListener('webglcontextlost', onContextLost);
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
