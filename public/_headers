@@ -12,8 +12,4 @@
   Cache-Control: public, max-age=604800
 
 /media/*
-  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
-
-/media/robots/*
-  ! Cache-Control
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: no-cache, must-revalidate
