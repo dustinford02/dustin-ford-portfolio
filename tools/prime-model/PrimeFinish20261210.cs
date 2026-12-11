@@ -218,7 +218,7 @@ namespace PrimePortfolio
 
             // 2 Plates: navy satin, gold kept, chrome new.
             var navy = Find("PrimeShoulderPlate_Navy"); var gold = Find("PrimeShoulderPlate_Gold");
-            var navyF = LitFrom(navy, "PrimeShoulderPlate_Navy_Finish", Lin(0.035f, 0.078f, 0.185f), Color.black, 0.5f, navy.GetFloat("_Metallic")); // fix round 1: matched under the accepted ACES 1.2 studio
+            var navyF = LitFrom(navy, "PrimeShoulderPlate_Navy_Finish", Lin(0.033f, 0.068f, 0.185f), Color.black, 0.5f, navy.GetFloat("_Metallic")); // fix round 2: hue ~222 (round 1 was 0.035, 0.078, 0.185)
             map[navy] = navyF;
             var chrome = LitFrom(gold, "PrimeShoulderPlate_Chrome", Lin(0.97f, 0.95f, 0.90f), Color.black, 0.45f, 1f); // fix round 1: smoothness 0.45 (pass 2 0.65, pass 1 0.8): broader catch-lights
             var goldF = LitFrom(gold, "PrimeShoulderPlate_Gold_Finish", Lin(0.8f, 0.5f, 0.18f), Color.black, gold.GetFloat("_Smoothness"), gold.GetFloat("_Metallic")); // fix round 1: brighter gold (ACES 1.2 studio)

@@ -796,8 +796,8 @@
       },
       "pbrMetallicRoughness": {
         "baseColorFactor": [
-          0.035,
-          0.078,
+          0.033,
+          0.068,
           0.185,
           1
         ],

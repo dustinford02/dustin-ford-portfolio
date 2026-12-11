@@ -1,5 +1,5 @@
 {
- "_note": "2026-12-11 PR #3 fix round 1: matched under the accepted studio (ACES, exposure 1.2) after the viewer look values from 7d9ec40 were reverted; prototype p34. Pass 2 = unity-scripts-20261210/params/finish-params-pass2.json, pass 1 = finish-params-pass1.json.",
+ "_note": "2026-12-11 PR #3 fix round 2, p41 (from p40): legs navy re-saturated (hue ~222); helmet dome navy 0.816x of round 1; chest navy warmer and bluer with a 0.4 metal floor for broad sheen; non-navy (gold/steel) gains up on the upper body (3.0) and legs (1.9) for the top end. Round 1 body = unity-scripts-20261210/params/p34.json; p40 = website-pr3-round2-20261211/candidate-p40-params.json.",
  "body": {
   "smooth": {
    "upper": 1,
@@ -15,15 +15,15 @@
      1.718,
      1.832
     ],
-    "other": 2.4
+    "other": 3
    },
    "legs": {
     "navy": [
-     2.36,
-     1.779,
-     1.802
+     1.7,
+     1.69,
+     1.98
     ],
-    "other": 1.6
+    "other": 1.9
    },
    "boots": {
     "navy": [
@@ -35,20 +35,23 @@
    },
    "head": {
     "navy": [
-     5.086,
-     4.364,
-     4.3
+     4.15,
+     3.561,
+     3.509
     ],
     "other": 2.4
    },
    "chest": {
     "navy": [
-     3.48,
-     2.986,
-     2.942
+     3.882,
+     3.135,
+     3.03
     ],
     "other": 2.4
    }
+  },
+  "metal": {
+   "chest": 0.4
   }
  }
 }

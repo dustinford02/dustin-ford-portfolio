@@ -43,7 +43,8 @@ for (const t of root.listTextures()) {
     img = sharp(out, { raw: { width: info.width, height: info.height, channels: 3 } });
   }
   const isNormal = t.listParents().some((p) => p.propertyType === 'Material' && p.getNormalTexture() === t);
-  const buf = await img.webp({ quality: isNormal ? 90 : 84, effort: 6 }).toBuffer();
+  // WebP quality: normal map 90; colour and metal/rough maps 84 unless WEBP_Q is set (fix round 2 trims them to keep the size label).
+  const buf = await img.webp({ quality: isNormal ? 90 : +(process.env.WEBP_Q || 84), effort: 6 }).toBuffer();
   t.setImage(buf).setMimeType('image/webp').setURI(uri.replace(/^tex-(\d+)-(.*)\.(png|jpg|jpeg)$/i, (_, i, n) => `prime-${i}-${n.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.webp`));
 }
 doc.createExtension((await import('@gltf-transform/extensions')).EXTTextureWebP).setRequired(false);
