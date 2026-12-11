@@ -10,3 +10,6 @@
 
 /fonts/*
   Cache-Control: public, max-age=604800
+
+/media/*
+  Cache-Control: no-cache, must-revalidate
