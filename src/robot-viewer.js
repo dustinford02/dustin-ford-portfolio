@@ -17,7 +17,7 @@
 // Framing: the body is drawn --fig-h CSS pixels tall (the same height the stills use) with the front of the feet on
 // the bottom edge of the stage, which sits on the gold floor ring.
 import {
-  AmbientLight, Box3, BoxGeometry, Cache, CanvasTexture, Color, DirectionalLight, HemisphereLight,
+  ACESFilmicToneMapping, AmbientLight, Box3, BoxGeometry, Cache, CanvasTexture, Color, DirectionalLight, HemisphereLight,
   MathUtils, Mesh, MeshBasicMaterial, NeutralToneMapping, PMREMGenerator, PerspectiveCamera, PlaneGeometry,
   SRGBColorSpace, Scene, Vector3, WebGLRenderer,
 } from 'three';
@@ -26,14 +26,14 @@ import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.j
 
 // Quest Prime: the build's own Prime (rev3A body, PrimeShoulderPlates_C_v11c, forearm bars, visor band and chest lens)
 // exported from Unity in the hero pose (idle, arms at rest) and baked for the web. Same studio as the orbit page accepted
-// on 2026-12-03 (warm key, cool fill, rims, studio reflections); neutral tone mapping and exposure tuned against the
-// hero still ed4a684c (navy saturation, visor and lens colour).
+// on 2026-12-03 (warm key, cool fill, rims, studio reflections, ACES, exposure 1.2). The look is matched to the hero
+// still ed4a684c in Unity, not here: the viewer keeps the accepted studio values.
 // NOVA: the Meshy "Azure Automaton" model already on the site, unchanged, lit like model-viewer's neutral default.
 const ROBOTS = {
   prime: {
     model: '/media/robots/prime/prime.gltf',
     restYaw: -32, sway: 14, period: 10, hoverYaw: -12, follow: 10,
-    tone: NeutralToneMapping, exposure: 2.2, studio: 'prime', glow: true,
+    tone: ACESFilmicToneMapping, exposure: 1.2, studio: 'prime', glow: true,
   },
   nova: {
     model: '/media/robots/nova/nova.gltf',
@@ -65,12 +65,11 @@ function primeStudio(renderer, scene) {
   box(4, 0.3, 0.3, 0x7a9cc0, 1.5, 0.8, -5);
   box(12, 0.2, 12, 0x101820, 0, -0.5, 0);
   scene.environment = pmrem.fromScene(env, 0.04).texture;
-  scene.environmentIntensity = 1.4;
   env.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
   pmrem.dispose();
 
   scene.add(new HemisphereLight(0xb7c4d8, 0x1a1814, 0.35));
-  const key = new DirectionalLight(0xfff2e0, 2.4);
+  const key = new DirectionalLight(0xfff2e0, 2.35);
   key.position.set(-3.2, 4.6, 3.6);
   scene.add(key);
   const fill = new DirectionalLight(0xb8c8e8, 0.7);
