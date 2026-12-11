@@ -1259,8 +1259,6 @@
   "scene": 0,
   "extensionsUsed": [
     "EXT_texture_webp",
-    "KHR_materials_emissive_strength",
-    "KHR_materials_unlit",
     "KHR_mesh_quantization"
   ],
   "extensionsRequired": [

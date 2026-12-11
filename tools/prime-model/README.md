@@ -13,7 +13,7 @@ See `docs/prime-model-source.md` for the source assets, hashes and the file tabl
 | `unity-to-web-20261210.mjs` | Bakes the Unity export for the web (weld, simplify, quantize, WebP). |
 
 ## Steps
-1. `npm install` in this folder (Node 24).
+1. `npm ci` in this folder (Node 24; `package-lock.json` pins the versions).
 2. `node gen-textures.mjs <unity-export.gltf> <Unity>/Assets/Prime/MasterV2/textures <Unity>/Assets/Prime/Finish20261210 finish-params.json`
 3. In Unity 6000.6.7f1 batch mode (VR loader blocked): `PrimePortfolio.PrimeFinish20261210.Run`, then the render/export run that calls `PrimeWebExport`.
 4. `SIMPLIFY_ERR=0.0022 node unity-to-web-20261210.mjs <unity-export.gltf> <outDir> 0.09 1024`

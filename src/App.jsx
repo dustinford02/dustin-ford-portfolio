@@ -184,7 +184,8 @@ const PRIME_ALT = 'Quest Prime, a navy blue armored figure with gold trim, a whi
 
 // 3D loads by itself only where it will run well: a fine pointer and a wide screen, WebGL2, no data saver,
 // not a slow link, enough memory, and no reduced-motion preference. Elsewhere the approved still stays and a
-// "View in 3D" button loads the model on request (on a slow link or with data saver, the button shows the size).
+// 3D button loads the model on request. The button always carries the download size (visible on wide screens, in the
+// accessible name up to 1100 px).
 let webgl2Probe; // checked once per page
 function robotWebGL2() {
   if (typeof window === 'undefined') return false;

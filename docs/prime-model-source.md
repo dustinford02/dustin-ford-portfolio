@@ -24,22 +24,24 @@ This is the provenance record for `public/media/robots/prime/` (QA P3-3). The mo
 
 1. Unity batch export: `PrimePortfolio.PrimePortfolioRender.Run -portfolioWhat views,export`. It produces `prime-unity.gltf` (sha256 `c07bff36…e1dfc769`) with full-resolution PNG textures.
 2. `tools/prime-model/unity-to-web-20261210.mjs` bakes the export for the web. Its settings are ratio 0.09, `SIMPLIFY_ERR=0.0022` and 1024 px textures. It:
-   - passes the materials through from Unity unchanged;
+   - passes the materials through from Unity unchanged, and declares a material extension only if a material uses it (fix round 2);
    - repacks metallic/smoothness to glTF metal/rough;
    - converts the textures to WebP;
    - welds, simplifies (meshoptimizer), quantizes (`KHR_mesh_quantization`) and reorders the meshes.
 3. The result needs no decoder, no WASM and no `blob:`. The browser loads plain same-origin `.gltf`, `.bin` and `.webp` files.
 
-## Files (2026-12-11, fix round 1)
+## Files (2026-12-11, fix round 2)
+
+Fix round 2 changed only `prime.gltf`: it no longer declares the unused `KHR_materials_emissive_strength` and `KHR_materials_unlit` extensions. The re-bake of the same Unity export gives the same `.bin` and textures byte for byte. The second `ChestLens` node (78 tris, grey) stays: it is drawn, and fills the ring between the lens disc and the bezel.
 
 | File | Bytes | sha256 |
 |---|---|---|
-| prime.gltf | 23,584 | `9a042771…e9280d` |
+| prime.gltf | 23,518 | `435df4e2…a1701e` |
 | prime.bin | 1,231,368 | `94300eef…2a080e` |
 | prime-0-primebody-basecolor.webp | 202,708 | `b334d2d1…d23424` |
 | prime-1-primebody-metallicsmoothness.webp | 113,130 | `16aef48a…651547` |
 | prime-2-primebody-normal.webp | 175,944 | `ae8e82b4…30578` |
-| **Total** | **1,746,734** | |
+| **Total** | **1,746,668** | |
 
 The model files keep fixed names. `public/_headers` therefore makes `/media/*` revalidate on every visit (`no-cache, must-revalidate`, from PR #5), so a cached `.gltf` is never paired with a newer `.bin`.
 

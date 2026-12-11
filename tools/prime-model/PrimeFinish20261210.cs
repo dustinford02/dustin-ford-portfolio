@@ -1,4 +1,4 @@
-// 2026-12-10 Prime finish (copy project C:\workspace\prime-look-unity-20261210 only). Batch entry:
+// 2026-12-10 Prime finish (Unity project copy made for this finish only; never the source project). Batch entry:
 //   -executeMethod PrimePortfolio.PrimeFinish20261210.Run -finishLog <file>
 // Makes NEW assets in Assets/Prime/Finish20261210 (and the two plate meshes in Assets/Prime/MasterV2/ShouldersC, where the
 // body check expects them), assigns them to the body in SampleScene and saves the scene. Source assets are not modified.

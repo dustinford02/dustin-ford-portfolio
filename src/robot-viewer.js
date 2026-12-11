@@ -28,7 +28,8 @@ import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.j
 // exported from Unity in the hero pose (idle, arms at rest) and baked for the web. Same studio as the orbit page accepted
 // on 2026-12-03 (warm key, cool fill, rims, studio reflections, ACES, exposure 1.2). The look is matched to the hero
 // still ed4a684c in Unity, not here: the viewer keeps the accepted studio values.
-// NOVA: the Meshy "Azure Automaton" model already on the site, unchanged, lit like model-viewer's neutral default.
+// NOVA: a decoded, simplified copy of the Meshy "Azure Automaton" model that was already on the site (nova-meshy-web.glb),
+// lit like model-viewer's neutral default.
 const ROBOTS = {
   prime: {
     model: '/media/robots/prime/prime.gltf',

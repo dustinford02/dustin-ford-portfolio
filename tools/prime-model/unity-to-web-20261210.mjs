@@ -4,7 +4,7 @@
 //   metal/rough (B = metal, G = roughness); all textures to 1024 WebP.
 // - weld, simplify, quantize (KHR_mesh_quantization); no meshopt/Draco, nothing the browser has to decode.
 import { NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS, KHRMaterialsUnlit, KHRMaterialsEmissiveStrength } from '@gltf-transform/extensions';
+import { ALL_EXTENSIONS, KHRMaterialsUnlit } from '@gltf-transform/extensions';
 import { weld, simplify, dedup, prune, quantize, reorder, join, flatten } from '@gltf-transform/functions';
 import { MeshoptSimplifier, MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp'; import fs from 'node:fs'; import path from 'node:path';
@@ -16,10 +16,15 @@ const doc = await io.read(inp); const root = doc.getRoot();
 // 2026-12-10: materials pass through from the Unity export unchanged (base, metal/rough, emission and its strength come
 // from the Unity material assets, see unity-scripts-20261210/PrimeFinish20261210.cs). Nothing is overridden here; a material
 // is made unlit only if its Unity shader is unlit.
-const unlit = doc.createExtension(KHRMaterialsUnlit); doc.createExtension(KHRMaterialsEmissiveStrength);
+// 2026-12-11: the unlit and emissive-strength extensions are declared only when a material uses them (they were declared
+// but unused in the 2026-12-10 bake).
+let unlit = null;
+// The second "ChestLens" node (source lens mesh, Unity default grey "Lit", 78 tris) is kept on purpose: it is drawn. It
+// fills the ring between the finished lens disc and the bezel; without it the navy body shows through there (checked
+// 2026-12-11 by a pixel diff of viewer renders at the hero yaw).
 for (const m of root.listMaterials()) {
   const ex = m.getExtras();
-  if (/Unlit/i.test(ex.shader || '')) m.setExtension('KHR_materials_unlit', unlit.createUnlit());
+  if (/Unlit/i.test(ex.shader || '')) m.setExtension('KHR_materials_unlit', (unlit ??= doc.createExtension(KHRMaterialsUnlit)).createUnlit());
   if (ex.shader === 'Prime/VisorGlow') console.warn('WARN: material', m.getName(), 'still uses Prime/VisorGlow (unlit rim shader); exported as plain PBR');
   m.setAlphaMode('OPAQUE');
   m.setExtras({ unityShader: ex.shader, unitySmoothness: ex.smoothness });
@@ -50,6 +55,11 @@ await doc.transform(
   prune(),
 );
 root.listBuffers().forEach((b) => b.setURI('prime.bin'));
+// Drop material extensions that no material uses (the Unity export declares emissive strength without using it).
+for (const ext of root.listExtensionsUsed()) {
+  if (!/^KHR_materials_/.test(ext.extensionName)) continue;
+  if (!root.listMaterials().some((m) => m.getExtension(ext.extensionName))) { console.log('dropped unused extension', ext.extensionName); ext.dispose(); }
+}
 // Nothing is deleted: files are written over by name (prime.gltf, prime.bin, prime-N-*.webp); anything else already in the folder is reported.
 fs.mkdirSync(outDir, { recursive: true }); const before = new Set(fs.readdirSync(outDir));
 await io.write(path.join(outDir, 'prime.gltf'), doc);
