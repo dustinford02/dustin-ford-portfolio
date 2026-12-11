@@ -210,9 +210,9 @@ function robotAuto3D(reduce) {
 }
 
 // Compressed transfer, rounded up so the label never understates the download.
-// JavaScript is gzipped. WebP and the .bin stay raw. The glTF is counted raw too: if the
-// edge does not gzip it, Prime is 2.10–2.12 MB. NOVA stays under 1.8 MB either way.
-const ROBOT_3D_SIZE = {prime: '2.2 MB', nova: '1.8 MB'};
+// JavaScript is gzipped. WebP and the .bin stay raw. The glTF is counted raw too: Prime is
+// 1.89 MB that way (1.87 MB if the edge gzips the glTF). NOVA stays under 1.8 MB either way.
+const ROBOT_3D_SIZE = {prime: '1.9 MB', nova: '1.8 MB'};
 
 function abortError() {
   return new DOMException('Aborted', 'AbortError');

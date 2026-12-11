@@ -1,0 +1,54 @@
+{
+ "_note": "2026-12-11 PR #3 fix round 1: matched under the accepted studio (ACES, exposure 1.2) after the viewer look values from 7d9ec40 were reverted; prototype p34. Pass 2 = unity-scripts-20261210/params/finish-params-pass2.json, pass 1 = finish-params-pass1.json.",
+ "body": {
+  "smooth": {
+   "upper": 1,
+   "legs": 0.8,
+   "boots": 0.35,
+   "head": 1,
+   "chest": 1
+  },
+  "gains": {
+   "upper": {
+    "navy": [
+     2.168,
+     1.718,
+     1.832
+    ],
+    "other": 2.4
+   },
+   "legs": {
+    "navy": [
+     2.36,
+     1.779,
+     1.802
+    ],
+    "other": 1.6
+   },
+   "boots": {
+    "navy": [
+     0.557,
+     0.49,
+     0.595
+    ],
+    "other": 0.3
+   },
+   "head": {
+    "navy": [
+     5.086,
+     4.364,
+     4.3
+    ],
+    "other": 2.4
+   },
+   "chest": {
+    "navy": [
+     3.48,
+     2.986,
+     2.942
+    ],
+    "other": 2.4
+   }
+  }
+ }
+}
