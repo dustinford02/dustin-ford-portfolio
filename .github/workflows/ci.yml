@@ -1,0 +1,53 @@
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # wrangler 4.151.0 requires Node >= 22. Vite 6.4.2 also accepts 22.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:sites
+      - run: npm run test:copy
+      - run: npm run test:contrast
+
+      - name: bundle sanity
+        run: |
+          test -s dist/client/index.html
+          test -s dist/client/_headers
+          test -s dist/server/index.js
+          test -s dist/.openai/hosting.json
+          n=$(find dist/client -type f | wc -l)
+          echo "files=$n"
+          # Current main build emits 44 files under dist/client.
+          test "$n" -ge 44
+          du -sk dist/client
+
+      # puppeteer-core launches the Chrome already installed on ubuntu-latest.
+      - name: tabs test
+        run: |
+          chrome="$(command -v google-chrome-stable || command -v google-chrome)"
+          CHROME="$chrome" npm run test:tabs
