@@ -1,0 +1,13 @@
+{
+  "name": "prime-model-tools",
+  "private": true,
+  "description": "Build-time tools for the Quest Prime web model (not part of the site build). Install in this folder only when re-baking.",
+  "type": "module",
+  "dependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "meshoptimizer": "0.22.0",
+    "sharp": "0.35.6"
+  }
+}

@@ -1,0 +1,57 @@
+{
+ "_note": "2026-12-11 PR #3 fix round 2, p41 (from p40): legs navy re-saturated (hue ~222); helmet dome navy 0.816x of round 1; chest navy warmer and bluer with a 0.4 metal floor for broad sheen; non-navy (gold/steel) gains up on the upper body (3.0) and legs (1.9) for the top end. Round 1 body = unity-scripts-20261210/params/p34.json; p40 = website-pr3-round2-20261211/candidate-p40-params.json.",
+ "body": {
+  "smooth": {
+   "upper": 1,
+   "legs": 0.8,
+   "boots": 0.35,
+   "head": 1,
+   "chest": 1
+  },
+  "gains": {
+   "upper": {
+    "navy": [
+     2.168,
+     1.718,
+     1.832
+    ],
+    "other": 3
+   },
+   "legs": {
+    "navy": [
+     1.7,
+     1.69,
+     1.98
+    ],
+    "other": 1.9
+   },
+   "boots": {
+    "navy": [
+     0.557,
+     0.49,
+     0.595
+    ],
+    "other": 0.3
+   },
+   "head": {
+    "navy": [
+     4.15,
+     3.561,
+     3.509
+    ],
+    "other": 2.4
+   },
+   "chest": {
+    "navy": [
+     3.882,
+     3.135,
+     3.03
+    ],
+    "other": 2.4
+   }
+  },
+  "metal": {
+   "chest": 0.4
+  }
+ }
+}
