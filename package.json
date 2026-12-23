@@ -8,11 +8,12 @@
     "build": "vite build && node scripts/prepare-sites-build.mjs && node scripts/prerender.mjs",
     "preview": "vite preview",
     "pretest": "npm run build",
-    "test": "npm run test:sites && npm run test:contrast && npm run test:copy && npm run test:tabs",
+    "test": "npm run test:sites && npm run test:contrast && npm run test:copy && npm run test:tabs && npm run test:design",
     "test:sites": "node --test tests/sites-worker.test.mjs",
     "test:contrast": "node scripts/check-contrast.mjs",
     "test:copy": "node scripts/check-copy.mjs",
-    "test:tabs": "node scripts/check-tablist.mjs"
+    "test:tabs": "node scripts/check-tablist.mjs",
+    "test:design": "node scripts/check-design-tokens.mjs && node --test tests/design-tokens.test.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "5.0.4",
