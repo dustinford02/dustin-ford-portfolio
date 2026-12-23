@@ -1,6 +1,6 @@
 # DESIGN.md — Numeric Design Token Contract
 
-Single-source numeric constraints for `dustin-ford-portfolio` (`design/tokens.json` and `src/styles.css`). Every token below is verified automatically by `npm run test:design` and `npm run test:contrast`.
+Single-source numeric constraints for `dustin-ford-portfolio` (`design/tokens.json` and `src/styles.css`). Color parity, radius bounds, shadow bans, reduced-motion, and contrast floors below are verified automatically by `npm run test:design` and `npm run test:contrast`.
 
 ## 1. Surface Depth (3 Levels Per Mode)
 

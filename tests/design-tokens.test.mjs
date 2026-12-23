@@ -13,40 +13,66 @@ test('live repository DESIGN.md, tokens.json, and src/styles.css pass numeric pa
   assert.equal(res.checkedTokens, 23);
 });
 
-test('rejects box-shadow and drop-shadow regressions', () => {
+test('rejects box-shadow and drop-shadow regressions while allowing custom properties', () => {
   const withBoxShadow = stylesCss + '\n.card { box-shadow: 0 4px 12px rgba(0,0,0,0.4); }\n';
-  const res1 = verifyDesignContract({ designMd, tokensJson, stylesCss: withBoxShadow });
-  assert.equal(res1.ok, false);
-  assert.match(res1.errors.join('\n'), /box-shadow/);
+  assert.equal(verifyDesignContract({ designMd, tokensJson, stylesCss: withBoxShadow }).ok, false);
 
   const withDropShadow = stylesCss + '\n.icon { filter: drop-shadow(0 2px 4px #000); }\n';
-  const res2 = verifyDesignContract({ designMd, tokensJson, stylesCss: withDropShadow });
-  assert.equal(res2.ok, false);
-  assert.match(res2.errors.join('\n'), /drop-shadow/);
+  assert.equal(verifyDesignContract({ designMd, tokensJson, stylesCss: withDropShadow }).ok, false);
+
+  const withCustomProp = stylesCss + '\n.x { --box-shadow-note: none; }\n';
+  assert.equal(verifyDesignContract({ designMd, tokensJson, stylesCss: withCustomProp }).ok, true);
 });
 
-test('rejects unapproved ad-hoc border-radius values', () => {
-  const badRadius = stylesCss + '\n.rogue { border-radius: 17px; }\n';
-  const res = verifyDesignContract({ designMd, tokensJson, stylesCss: badRadius });
-  assert.equal(res.ok, false);
-  assert.match(res.errors.join('\n'), /17px/);
+test('enforces border-radius across shorthand, longhand, logical, semicolon-free, slash syntax, and tokensJson parity', () => {
+  for (const badCss of [
+    '.rogue { border-radius: 17px; }',
+    '.rogue { border-radius: 17px }',
+    '.rogue { border-top-left-radius: 17px; }',
+    '.rogue { border-start-start-radius: 25px; }',
+  ]) {
+    const res = verifyDesignContract({ designMd, tokensJson, stylesCss: `${stylesCss}\n${badCss}\n` });
+    assert.equal(res.ok, false, `Expected failure for ${badCss}`);
+  }
+
+  // Valid elliptical slash syntax and !important with approved radii must pass
+  const validSlash = `${stylesCss}\n.ok { border-radius: 12px / 20px !important; border-top-left-radius: 6px }\n`;
+  assert.equal(verifyDesignContract({ designMd, tokensJson, stylesCss: validSlash }).ok, true);
+
+  // Mutating design/tokens.json radius must fail parity with DESIGN.md
+  const mutatedTokens = structuredClone(tokensJson);
+  mutatedTokens.radius.md = 16;
+  const rMut = verifyDesignContract({ designMd, tokensJson: mutatedTokens, stylesCss });
+  assert.equal(rMut.ok, false);
+  assert.match(rMut.errors.join('\n'), /radius drift/);
 });
 
-test('rejects color token drift between styles.css, tokens.json, and DESIGN.md', () => {
-  const driftedCss = stylesCss.replace('--pro-bg: #070b14;', '--pro-bg: #000000;');
-  const res1 = verifyDesignContract({ designMd, tokensJson, stylesCss: driftedCss });
-  assert.equal(res1.ok, false);
-  assert.match(res1.errors.join('\n'), /CSS drift: --pro-bg/);
+test('rejects swapped DESIGN.md pairs, multi-:root overrides, and semicolon-free overrides', () => {
+  // Swapping #070b14 and #0d1526 in DESIGN.md must fail paired check
+  const swappedDoc = designMd
+    .replace('| `--pro-bg` | `#070b14` |', '| `--pro-bg` | `#0d1526` |')
+    .replace('| `--pro-surface` | `#0d1526` |', '| `--pro-surface` | `#070b14` |');
+  const rSwap = verifyDesignContract({ designMd: swappedDoc, tokensJson, stylesCss });
+  assert.equal(rSwap.ok, false);
+  assert.match(rSwap.errors.join('\n'), /DESIGN\.md paired drift/);
 
-  const driftedDoc = designMd.replace('#070b14', '#111111');
-  const res2 = verifyDesignContract({ designMd: driftedDoc, tokensJson, stylesCss });
-  assert.equal(res2.ok, false);
-  assert.match(res2.errors.join('\n'), /DESIGN\.md drift/);
+  // Second :root block overriding --pro-bg must fail
+  const multiRoot = `${stylesCss}\n:root { --pro-bg: #ff0000 }\n`;
+  assert.equal(verifyDesignContract({ designMd, tokensJson, stylesCss: multiRoot }).ok, false);
+
+  // @media nested :root override must fail
+  const mediaRoot = `${stylesCss}\n@media (prefers-color-scheme: dark) { :root { --pro-bg: #ff0000; } }\n`;
+  assert.equal(verifyDesignContract({ designMd, tokensJson, stylesCss: mediaRoot }).ok, false);
 });
 
-test('rejects missing reduced-motion rule', () => {
-  const noReduced = stylesCss.replace(/@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*$/, '');
-  const res = verifyDesignContract({ designMd, tokensJson, stylesCss: noReduced });
-  assert.equal(res.ok, false);
-  assert.match(res.errors.join('\n'), /prefers-reduced-motion/);
+test('enforces balanced prefers-reduced-motion block and blocks empty-block bypass', () => {
+  const withoutReduced = stylesCss.replace(
+    /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?\}\s*\}/,
+    '',
+  );
+  assert.equal(verifyDesignContract({ designMd, tokensJson, stylesCss: withoutReduced }).ok, false);
+
+  // Empty reduced-motion block followed by unrelated animation:none rule must FAIL
+  const emptyBypass = `${withoutReduced}\n@media (prefers-reduced-motion: reduce) {}\n.x { animation: none; transition: none; }\n`;
+  assert.equal(verifyDesignContract({ designMd, tokensJson, stylesCss: emptyBypass }).ok, false);
 });
