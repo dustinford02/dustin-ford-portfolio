@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-const CSS_PRIMITIVE_RADII = new Set(['0', '2px', '8px', '50%']);
+const CSS_PRIMITIVE_RADII = ['0', '2px', '8px', '50%'];
 const EXPECTED_RADIUS_KEYS = ['sm', 'btn', 'md', 'lg', 'pill'];
 
 const TOKEN_PARITY_MAP = [
@@ -32,16 +32,137 @@ const TOKEN_PARITY_MAP = [
 
 const GOVERNED_VARS = new Set(TOKEN_PARITY_MAP.map(([cssVar]) => cssVar));
 
+/** Quote-aware CSS comment stripper so `content: "/*"` never swallows rules. */
 function stripCssComments(css) {
-  return css.replace(/\/\*[\s\S]*?\*\//g, '');
+  let out = '';
+  let i = 0;
+  const len = css.length;
+  let quote = null;
+  while (i < len) {
+    const ch = css[i];
+    if (quote) {
+      out += ch;
+      if (ch === '\\' && i + 1 < len) {
+        out += css[i + 1];
+        i += 2;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      i++;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      out += ch;
+      i++;
+      continue;
+    }
+    if (ch === '/' && css[i + 1] === '*') {
+      const end = css.indexOf('*/', i + 2);
+      if (end === -1) return null; // Unclosed comment
+      out += ' ';
+      i = end + 2;
+      continue;
+    }
+    out += ch;
+    i++;
+  }
+  return out;
 }
 
 /**
- * Balanced-brace extractor for top-level and nested CSS blocks.
- * Returns { selector, body } pairs for every non-at-rule block AND
- * every @media block matching a predicate.
+ * Extract direct declarations (ignoring nested child `{...}` blocks) while respecting
+ * quotes and parentheses so semicolons inside `url("data:...;...")` or `content: "a; b"` never split.
  */
-function walkCssBlocks(css, onBlock) {
+function parseDirectDeclarations(blockBody) {
+  const decls = [];
+  let i = 0;
+  const len = blockBody.length;
+  let quote = null;
+  let parenDepth = 0;
+  let braceDepth = 0;
+  let segStart = 0;
+
+  function pushSegment(raw) {
+    const part = raw.trim();
+    if (!part) return;
+    const colon = part.indexOf(':');
+    if (colon === -1) return;
+    const prop = part.slice(0, colon).trim().toLowerCase();
+    const val = part.slice(colon + 1).trim();
+    if (prop && !prop.includes('{') && !prop.includes('}') && !prop.startsWith('@')) {
+      decls.push({ prop, val });
+    }
+  }
+
+  while (i < len) {
+    const ch = blockBody[i];
+    if (quote) {
+      if (ch === '\\') {
+        i += 2;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      i++;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      i++;
+      continue;
+    }
+    if (ch === '(') {
+      parenDepth++;
+      i++;
+      continue;
+    }
+    if (ch === ')') {
+      if (parenDepth > 0) parenDepth--;
+      i++;
+      continue;
+    }
+    if (ch === '{') {
+      // Nested child block starts: discard its selector header and skip until matching `}`.
+      braceDepth++;
+      i++;
+      while (i < len && braceDepth > 0) {
+        const inner = blockBody[i];
+        if (quote) {
+          if (inner === '\\') {
+            i += 2;
+            continue;
+          }
+          if (inner === quote) quote = null;
+        } else if (inner === '"' || inner === "'") {
+          quote = inner;
+        } else if (inner === '{') {
+          braceDepth++;
+        } else if (inner === '}') {
+          braceDepth--;
+        }
+        i++;
+      }
+      segStart = i;
+      continue;
+    }
+    if (ch === ';' && parenDepth === 0 && braceDepth === 0) {
+      pushSegment(blockBody.slice(segStart, i));
+      segStart = i + 1;
+    }
+    i++;
+  }
+  if (segStart < len) {
+    pushSegment(blockBody.slice(segStart));
+  }
+  return decls;
+}
+
+/**
+ * Recursive balanced-brace CSS block walker covering top-level rules, all nested at-rules
+ * (`@media`, `@supports`, `@keyframes`, `@scope`, `@starting-style`, etc.), AND CSS Nesting.
+ * Fails closed on unbalanced braces.
+ */
+function walkCssBlocks(css, onBlock, onError, depth = 0) {
   let i = 0;
   const len = css.length;
 
@@ -50,25 +171,24 @@ function walkCssBlocks(css, onBlock) {
   }
 
   function readBlockBody() {
-    // Assumes css[i] === '{'
     const start = i + 1;
-    let depth = 0;
-    let inQuote = null;
+    let braceDepth = 0;
+    let quote = null;
     while (i < len) {
       const ch = css[i];
-      if (inQuote) {
+      if (quote) {
         if (ch === '\\') {
           i += 2;
           continue;
         }
-        if (ch === inQuote) inQuote = null;
+        if (ch === quote) quote = null;
       } else if (ch === '"' || ch === "'") {
-        inQuote = ch;
+        quote = ch;
       } else if (ch === '{') {
-        depth++;
+        braceDepth++;
       } else if (ch === '}') {
-        depth--;
-        if (depth === 0) {
+        braceDepth--;
+        if (braceDepth === 0) {
           const body = css.slice(start, i);
           i++;
           return body;
@@ -76,26 +196,34 @@ function walkCssBlocks(css, onBlock) {
       }
       i++;
     }
-    return null; // Unbalanced
+    return null;
   }
 
   while (i < len) {
     skipWs();
     if (i >= len) break;
     const headerStart = i;
-    let inQuote = null;
+    let quote = null;
+    let parenDepth = 0;
     while (i < len) {
       const ch = css[i];
-      if (inQuote) {
+      if (quote) {
         if (ch === '\\') {
           i += 2;
           continue;
         }
-        if (ch === inQuote) inQuote = null;
+        if (ch === quote) quote = null;
       } else if (ch === '"' || ch === "'") {
-        inQuote = ch;
-      } else if (ch === '{' || ch === ';') {
+        quote = ch;
+      } else if (ch === '(') {
+        parenDepth++;
+      } else if (ch === ')') {
+        if (parenDepth > 0) parenDepth--;
+      } else if (ch === '{' || (ch === ';' && parenDepth === 0)) {
         break;
+      } else if (ch === '}') {
+        onError('Malformed CSS: unexpected closing brace.');
+        return;
       }
       i++;
     }
@@ -106,32 +234,19 @@ function walkCssBlocks(css, onBlock) {
       continue;
     }
     const body = readBlockBody();
-    if (body === null) break;
-    onBlock(header, body);
-    if (/^@(?:media|supports|layer|container|document)\b/i.test(header)) {
-      walkCssBlocks(body, onBlock);
+    if (body === null) {
+      onError(`Malformed CSS: unclosed block '${header.slice(0, 60)}'.`);
+      return;
+    }
+    onBlock(header, body, depth);
+    // Recurse into ANY block whose body contains nested `{` (covers all @-rules AND CSS Nesting).
+    if (body.includes('{')) {
+      walkCssBlocks(body, onBlock, onError, depth + 1);
     }
   }
 }
 
-function parseDeclarations(blockBody) {
-  const decls = [];
-  // Split declarations cleanly; handles missing trailing semicolon on final declaration.
-  const parts = blockBody.split(';');
-  for (const rawPart of parts) {
-    const part = rawPart.trim();
-    if (!part || part.includes('{') || part.includes('}')) continue;
-    const colon = part.indexOf(':');
-    if (colon === -1) continue;
-    const prop = part.slice(0, colon).trim().toLowerCase();
-    const val = part.slice(colon + 1).trim();
-    if (prop) decls.push({ prop, val });
-  }
-  return decls;
-}
-
 function parseDesignMdTokenPairs(designMd) {
-  // Parse Markdown table rows and verify exact token/hex co-occurrence within a cell pair.
   const pairs = new Map();
   const lines = designMd.split(/\r?\n/);
   const varRe = /`(--[a-z0-9-]+)`/gi;
@@ -143,7 +258,6 @@ function parseDesignMdTokenPairs(designMd) {
     const cells = trimmed.slice(1, -1).split('|').map((c) => c.trim());
     if (cells.every((c) => /^:?-+:?$/.test(c))) continue;
 
-    // Pair each cell containing `--var` with the immediately following cell containing `#hex`.
     for (let idx = 0; idx < cells.length - 1; idx++) {
       const vars = [...cells[idx].matchAll(varRe)].map((m) => m[1].toLowerCase());
       const hexes = [...cells[idx + 1].matchAll(hexRe)].map((m) => m[1].toLowerCase());
@@ -163,6 +277,22 @@ function isRootLikeSelector(selector) {
   return parts.some((p) => p === ':root' || p === 'html');
 }
 
+function isUnconstrainedReducedMotionHeader(header) {
+  return /^@media\s+(?:(?:all|screen)\s+and\s+)?\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)$/i.test(
+    header.replace(/\s+/g, ' ').trim(),
+  );
+}
+
+function isUniversalSelector(selector) {
+  const parts = selector.split(',').map((s) => s.trim());
+  return parts.some((p) => p === '*');
+}
+
+function isStrictNoneValue(val) {
+  const cleaned = val.replace(/\s*!important\s*$/i, '').trim().toLowerCase();
+  return cleaned === 'none';
+}
+
 /**
  * Deterministic verification that DESIGN.md, design/tokens.json, and src/styles.css
  * stay in strict numeric parity with zero drop shadows and bounded radii.
@@ -180,6 +310,9 @@ export function verifyDesignContract({ designMd, tokensJson, stylesCss }) {
   }
 
   const cleanCss = stripCssComments(stylesCss);
+  if (cleanCss === null) {
+    return { ok: false, errors: ['Malformed CSS: unclosed /* comment block.'] };
+  }
 
   // Build allowed radius set directly from design/tokens.json + documented CSS primitives.
   const allowedRadii = new Set(CSS_PRIMITIVE_RADII);
@@ -191,82 +324,106 @@ export function verifyDesignContract({ designMd, tokensJson, stylesCss }) {
     }
     const px = `${num}px`;
     allowedRadii.add(px);
-    const radiusDocRe = new RegExp(`\\\`${px}\\\`\\s*\\(\\\`radius\\.${key}\\\`\\)`, 'i');
-    if (!radiusDocRe.test(designMd)) {
-      errors.push(`DESIGN.md radius drift: missing '\`${px}\` (\`radius.${key}\`)' matching tokens.json.`);
+    const allMatches = [...designMd.matchAll(new RegExp(`\\\`([0-9]+px)\\\`\\s*\\(\\\`radius\\.${key}\\\`\\)`, 'gi'))];
+    if (allMatches.length !== 1 || allMatches[0][1].toLowerCase() !== px) {
+      errors.push(`DESIGN.md radius drift: expected unique '\`${px}\` (\`radius.${key}\`)' matching tokens.json.`);
+    }
+  }
+  // Verify documented CSS primitives in DESIGN.md match CSS_PRIMITIVE_RADII.
+  for (const prim of CSS_PRIMITIVE_RADII) {
+    if (!designMd.includes(`\`${prim}\``)) {
+      errors.push(`DESIGN.md radius primitive drift: missing '\`${prim}\`'.`);
     }
   }
 
-  // Walk ALL CSS blocks (including nested @media) to inspect :root/html vars, radii, shadows, and reduced-motion.
-  const rootVarValues = Object.create(null);
-  let sawRootBlock = false;
+  const topLevelRootVars = Object.create(null);
+  const allRootVars = Object.create(null);
+  let sawTopLevelRoot = false;
   let reducedAnimDisabled = false;
   let reducedTransDisabled = false;
 
-  const radiusPropRe = /^border(?:-(?:top|bottom)-(?:left|right)|-(?:start|end)-(?:start|end))?-radius$/i;
+  const radiusPropRe = /^(?:-webkit-)?border(?:-(?:top|bottom)-(?:left|right)|-(?:start|end)-(?:start|end))?-radius$/i;
 
-  walkCssBlocks(cleanCss, (header, body) => {
-    if (/^@media\b/i.test(header)) {
-      if (/\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/i.test(header)) {
-        // Inspect declarations inside this balanced @media reduced-motion block only.
-        walkCssBlocks(body, (_innerSel, innerBody) => {
-          for (const d of parseDeclarations(innerBody)) {
-            if (d.prop === 'animation' && /\bnone\b/i.test(d.val)) reducedAnimDisabled = true;
-            if (d.prop === 'transition' && /\bnone\b/i.test(d.val)) reducedTransDisabled = true;
-          }
-        });
-      }
-      return;
-    }
-    if (header.startsWith('@')) return;
-
-    const decls = parseDeclarations(body);
-    const isRoot = isRootLikeSelector(header);
-    if (isRoot) sawRootBlock = true;
-
-    for (const { prop, val } of decls) {
-      // 1. Track governed custom properties across EVERY :root / html block and detect conflicting overrides.
-      if (GOVERNED_VARS.has(prop)) {
-        const lowerVal = val.replace(/\s*!important\s*$/i, '').trim().toLowerCase();
-        if (isRoot) {
-          if (prop in rootVarValues && rootVarValues[prop] !== lowerVal) {
-            errors.push(`CSS duplicate/override conflict: ${prop} redefined as '${lowerVal}' (was '${rootVarValues[prop]}').`);
-          }
-          rootVarValues[prop] = lowerVal;
-        } else {
-          errors.push(`CSS scope violation: governed token ${prop} overridden in selector '${header}'.`);
+  walkCssBlocks(
+    cleanCss,
+    (header, body, depth) => {
+      if (header.startsWith('@')) {
+        if (depth === 0 && isUnconstrainedReducedMotionHeader(header)) {
+          walkCssBlocks(
+            body,
+            (innerSel, innerBody) => {
+              if (innerSel.startsWith('@') || !isUniversalSelector(innerSel)) return;
+              for (const d of parseDirectDeclarations(innerBody)) {
+                if (d.prop === 'animation' && isStrictNoneValue(d.val)) reducedAnimDisabled = true;
+                if (d.prop === 'transition' && isStrictNoneValue(d.val)) reducedTransDisabled = true;
+              }
+            },
+            (err) => errors.push(err),
+            depth + 1,
+          );
         }
+        return;
       }
 
-      // 2. Shadow ban (ignores custom properties like --box-shadow because prop === 'box-shadow').
-      if (prop === 'box-shadow') {
-        errors.push(`Shadow violation: src/styles.css contains a box-shadow declaration in '${header}' (budget is 0).`);
-      }
-      if (/\bdrop-shadow\s*\(/i.test(val)) {
-        errors.push(`Shadow violation: src/styles.css contains a drop-shadow() filter in '${header}' (budget is 0).`);
-      }
+      const decls = parseDirectDeclarations(body);
+      const isRoot = isRootLikeSelector(header);
+      if (isRoot && depth === 0) sawTopLevelRoot = true;
 
-      // 3. Bounded border-radius across shorthand, physical longhands, and logical longhands.
-      if (radiusPropRe.test(prop)) {
-        const stripped = val.replace(/\s*!important\s*$/i, '').trim();
-        const tokens = stripped.split(/\s*\/\s*|\s+/).filter(Boolean);
-        if (tokens.length === 0) {
-          errors.push(`Radius violation: empty ${prop} declaration in '${header}'.`);
-        }
-        for (const token of tokens) {
-          if (!allowedRadii.has(token)) {
-            errors.push(`Radius violation: unapproved ${prop} token '${token}' in '${val}' (${header}).`);
+      for (const { prop, val } of decls) {
+        // 1. Track governed custom properties and reject conditional/duplicate/scoped overrides.
+        if (GOVERNED_VARS.has(prop)) {
+          const lowerVal = val.replace(/\s*!important\s*$/i, '').trim().toLowerCase();
+          if (isRoot && depth === 0) {
+            if (prop in topLevelRootVars && topLevelRootVars[prop] !== lowerVal) {
+              errors.push(`CSS duplicate/override conflict: ${prop} redefined as '${lowerVal}' (was '${topLevelRootVars[prop]}').`);
+            }
+            topLevelRootVars[prop] = lowerVal;
+            allRootVars[prop] = lowerVal;
+          } else if (isRoot) {
+            if (prop in allRootVars && allRootVars[prop] !== lowerVal) {
+              errors.push(`CSS conditional override conflict: ${prop} overridden as '${lowerVal}' inside nested block.`);
+            }
+            allRootVars[prop] = lowerVal;
+          } else {
+            errors.push(`CSS scope violation: governed token ${prop} overridden in selector '${header}'.`);
           }
         }
-      }
-    }
-  });
 
-  if (!sawRootBlock) {
-    errors.push('src/styles.css is missing a :root custom property block.');
+        // 2. Shadow ban (covers box-shadow, -webkit-box-shadow, drop-shadow(); ignores --box-shadow custom props).
+        if (prop === 'box-shadow' || prop === '-webkit-box-shadow') {
+          errors.push(`Shadow violation: src/styles.css contains a ${prop} declaration in '${header}' (budget is 0).`);
+        }
+        if (/\bdrop-shadow\s*\(/i.test(val)) {
+          errors.push(`Shadow violation: src/styles.css contains a drop-shadow() filter in '${header}' (budget is 0).`);
+        }
+
+        // 3. Bounded border-radius across shorthand, physical, logical, and -webkit- properties.
+        if (radiusPropRe.test(prop)) {
+          const stripped = val.replace(/\s*!important\s*$/i, '').trim();
+          const halves = stripped.split('/');
+          if (halves.length > 2 || halves.some((h) => !h.trim())) {
+            errors.push(`Radius violation: malformed ${prop} syntax '${val}' (${header}).`);
+            continue;
+          }
+          for (const half of halves) {
+            for (const rawToken of half.trim().split(/\s+/)) {
+              const token = rawToken.toLowerCase();
+              if (!allowedRadii.has(token)) {
+                errors.push(`Radius violation: unapproved ${prop} token '${rawToken}' in '${val}' (${header}).`);
+              }
+            }
+          }
+        }
+      }
+    },
+    (err) => errors.push(err),
+  );
+
+  if (!sawTopLevelRoot) {
+    errors.push('src/styles.css is missing a top-level :root custom property block.');
   }
 
-  // 4. Strict 3-way PAIRED parity between DESIGN.md table rows, design/tokens.json, and :root in src/styles.css.
+  // 4. Strict 3-way PAIRED parity between DESIGN.md table rows, design/tokens.json, and top-level :root in src/styles.css.
   const designPairs = parseDesignMdTokenPairs(designMd);
   for (const [cssVar, mode, tokenKey] of TOKEN_PARITY_MAP) {
     const jsonHex = String(tokensJson.color?.[mode]?.[tokenKey] ?? '').toLowerCase();
@@ -274,8 +431,8 @@ export function verifyDesignContract({ designMd, tokensJson, stylesCss }) {
       errors.push(`design/tokens.json missing valid hex for color.${mode}.${tokenKey}`);
       continue;
     }
-    if (rootVarValues[cssVar] !== jsonHex) {
-      errors.push(`CSS drift: ${cssVar} is '${rootVarValues[cssVar] ?? 'missing'}', expected '${jsonHex}' from tokens.json.`);
+    if (topLevelRootVars[cssVar] !== jsonHex) {
+      errors.push(`CSS drift: top-level ${cssVar} is '${topLevelRootVars[cssVar] ?? 'missing'}', expected '${jsonHex}' from tokens.json.`);
     }
     const docHexes = designPairs.get(cssVar);
     if (!docHexes || docHexes.size !== 1 || !docHexes.has(jsonHex)) {
@@ -286,7 +443,7 @@ export function verifyDesignContract({ designMd, tokensJson, stylesCss }) {
 
   // 5. Reduced-motion accessibility invariant.
   if (!reducedAnimDisabled || !reducedTransDisabled) {
-    errors.push('Accessibility violation: @media (prefers-reduced-motion: reduce) must disable both animations and transitions.');
+    errors.push('Accessibility violation: unconstrained @media (prefers-reduced-motion: reduce) must set animation: none and transition: none on *.');
   }
 
   return { ok: errors.length === 0, errors, checkedTokens: TOKEN_PARITY_MAP.length };
