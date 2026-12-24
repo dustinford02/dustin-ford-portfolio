@@ -32,7 +32,7 @@ const TOKEN_PARITY_MAP = [
 
 const GOVERNED_VARS = new Set(TOKEN_PARITY_MAP.map(([cssVar]) => cssVar));
 
-/** Quote-aware CSS comment stripper so `content: "/*"` never swallows rules. */
+/** Quote-aware CSS comment stripper; fails closed on unclosed comments or unescaped newline-spanning strings. */
 function stripCssComments(css) {
   let out = '';
   let i = 0;
@@ -41,6 +41,7 @@ function stripCssComments(css) {
   while (i < len) {
     const ch = css[i];
     if (quote) {
+      if (ch === '\n' || ch === '\r') return null; // CSS Syntax L3 <bad-string-token>
       out += ch;
       if (ch === '\\' && i + 1 < len) {
         out += css[i + 1];
@@ -329,10 +330,12 @@ export function verifyDesignContract({ designMd, tokensJson, stylesCss }) {
       errors.push(`DESIGN.md radius drift: expected unique '\`${px}\` (\`radius.${key}\`)' matching tokens.json.`);
     }
   }
-  // Verify documented CSS primitives in DESIGN.md match CSS_PRIMITIVE_RADII.
+  // Verify documented CSS primitives strictly within Section 4 (Radii) of DESIGN.md.
+  const radiiSectionMatch = /##\s+4\.\s+Radii[\s\S]*?(?=\n##\s+|$)/i.exec(designMd);
+  const radiiSection = radiiSectionMatch ? radiiSectionMatch[0] : '';
   for (const prim of CSS_PRIMITIVE_RADII) {
-    if (!designMd.includes(`\`${prim}\``)) {
-      errors.push(`DESIGN.md radius primitive drift: missing '\`${prim}\`'.`);
+    if (!radiiSection.includes(`\`${prim}\``)) {
+      errors.push(`DESIGN.md Section 4 radius primitive drift: missing '\`${prim}\`'.`);
     }
   }
 
@@ -347,35 +350,35 @@ export function verifyDesignContract({ designMd, tokensJson, stylesCss }) {
   walkCssBlocks(
     cleanCss,
     (header, body, depth) => {
-      if (header.startsWith('@')) {
-        if (depth === 0 && isUnconstrainedReducedMotionHeader(header)) {
-          walkCssBlocks(
-            body,
-            (innerSel, innerBody) => {
-              if (innerSel.startsWith('@') || !isUniversalSelector(innerSel)) return;
-              for (const d of parseDirectDeclarations(innerBody)) {
-                if (d.prop === 'animation' && isStrictNoneValue(d.val)) reducedAnimDisabled = true;
-                if (d.prop === 'transition' && isStrictNoneValue(d.val)) reducedTransDisabled = true;
-              }
-            },
-            (err) => errors.push(err),
-            depth + 1,
-          );
-        }
-        return;
+      if (header.startsWith('@') && depth === 0 && isUnconstrainedReducedMotionHeader(header)) {
+        // Require universal `*` rule as a DIRECT child (innerDepth === depth + 1), never inside nested @media/@supports/@layer/.class.
+        walkCssBlocks(
+          body,
+          (innerSel, innerBody, innerDepth) => {
+            if (innerDepth !== depth + 1 || innerSel.startsWith('@') || !isUniversalSelector(innerSel)) return;
+            for (const d of parseDirectDeclarations(innerBody)) {
+              if (d.prop === 'animation' && isStrictNoneValue(d.val)) reducedAnimDisabled = true;
+              if (d.prop === 'transition' && isStrictNoneValue(d.val)) reducedTransDisabled = true;
+            }
+          },
+          (err) => errors.push(err),
+          depth + 1,
+        );
       }
 
+      // Inspect direct declarations on EVERY block (including nested @media/@supports/@starting-style/@scope in CSS Nesting).
       const decls = parseDirectDeclarations(body);
-      const isRoot = isRootLikeSelector(header);
+      const isAtRule = header.startsWith('@');
+      const isRoot = !isAtRule && isRootLikeSelector(header);
       if (isRoot && depth === 0) sawTopLevelRoot = true;
 
       for (const { prop, val } of decls) {
-        // 1. Track governed custom properties and reject conditional/duplicate/scoped overrides.
+        // 1. Track governed custom properties and reject conditional/duplicate/scoped overrides regardless of block order.
         if (GOVERNED_VARS.has(prop)) {
           const lowerVal = val.replace(/\s*!important\s*$/i, '').trim().toLowerCase();
           if (isRoot && depth === 0) {
-            if (prop in topLevelRootVars && topLevelRootVars[prop] !== lowerVal) {
-              errors.push(`CSS duplicate/override conflict: ${prop} redefined as '${lowerVal}' (was '${topLevelRootVars[prop]}').`);
+            if (prop in allRootVars && allRootVars[prop] !== lowerVal) {
+              errors.push(`CSS duplicate/override conflict: ${prop} redefined as '${lowerVal}' (conflicts with '${allRootVars[prop]}').`);
             }
             topLevelRootVars[prop] = lowerVal;
             allRootVars[prop] = lowerVal;
@@ -385,7 +388,7 @@ export function verifyDesignContract({ designMd, tokensJson, stylesCss }) {
             }
             allRootVars[prop] = lowerVal;
           } else {
-            errors.push(`CSS scope violation: governed token ${prop} overridden in selector '${header}'.`);
+            errors.push(`CSS scope violation: governed token ${prop} overridden in '${header}'.`);
           }
         }
 

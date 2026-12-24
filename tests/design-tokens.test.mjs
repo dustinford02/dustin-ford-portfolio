@@ -20,6 +20,8 @@ test('rejects shadows across flat rules, CSS Nesting, @keyframes, @scope, data-U
     '.icon { filter: drop-shadow(0 2px 4px #000); }',
     '.x { filter: url("data:image/svg+xml;utf8,<svg/>") drop-shadow(0 2px 4px #000); }',
     '.card { &:hover { box-shadow: 0 4px 12px #000; } }',
+    '.card { @media (min-width: 1px) { box-shadow: 0 4px 12px #000; } }',
+    '@scope (.card) { box-shadow: 0 4px 12px #000; }',
     '@keyframes pop { from { box-shadow: 0 0 8px #000; } to { opacity: 1; } }',
     '@scope (.card) { :scope { box-shadow: 0 2px 4px #000; } }',
     '@starting-style { .card { box-shadow: 0 2px 4px #000; } }',
@@ -60,8 +62,14 @@ test('rejects swapped DESIGN.md pairs, nested/conditional :root overrides, and u
   assert.equal(verifyDesignContract({ designMd: swappedDoc, tokensJson, stylesCss }).ok, false);
 
   assert.equal(verifyDesignContract({ designMd, tokensJson, stylesCss: `${stylesCss}\n:root { --pro-bg: #ff0000 }\n` }).ok, false);
+  assert.equal(verifyDesignContract({ designMd, tokensJson, stylesCss: `@media (min-width: 1px) { :root { --pro-bg: #ff0000 !important; } }\n${stylesCss}` }).ok, false);
+  assert.equal(verifyDesignContract({ designMd, tokensJson, stylesCss: `${stylesCss}\n:root { @media (min-width: 1px) { --pro-bg: #ff0000; } }\n` }).ok, false);
   assert.equal(verifyDesignContract({ designMd, tokensJson, stylesCss: `${stylesCss}\n:root { & { --pro-bg: #ff0000; } }\n` }).ok, false);
   assert.equal(verifyDesignContract({ designMd, tokensJson, stylesCss: `${stylesCss}\n.unclosed { color: red;\n` }).ok, false);
+  assert.equal(verifyDesignContract({ designMd, tokensJson, stylesCss: `${stylesCss}\n.bad { content: "unclosed\nbox-shadow: 0 4px 12px #000; }\n` }).ok, false);
+
+  const missingPrimDoc = designMd.replace('`8px`', 'eight-px');
+  assert.equal(verifyDesignContract({ designMd: missingPrimDoc, tokensJson, stylesCss }).ok, false);
 });
 
 test('rejects negated, narrowed, non-universal, or fill-mode-none prefers-reduced-motion bypasses', () => {
@@ -75,6 +83,8 @@ test('rejects negated, narrowed, non-universal, or fill-mode-none prefers-reduce
     '@media (prefers-reduced-motion: reduce) and (max-width: 1px) { * { animation: none; transition: none; } }',
     '@media (prefers-reduced-motion: reduce) { * { animation: fade-up 240ms linear none; transition: none; } }',
     '@media (prefers-reduced-motion: reduce) { .unused { animation: none; transition: none; } }',
+    '@media (prefers-reduced-motion: reduce) { @media (max-width: 1px) { * { animation: none; transition: none; } } }',
+    '@media (prefers-reduced-motion: reduce) { .never-matches { * { animation: none; transition: none; } } }',
   ]) {
     assert.equal(
       verifyDesignContract({ designMd, tokensJson, stylesCss: `${withoutReduced}\n${badReduced}\n` }).ok,
